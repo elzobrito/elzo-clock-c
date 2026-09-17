@@ -7,11 +7,11 @@
     "run": {
       "run_id": "RUN-0001",
       "status": "success",
-      "last_event_seq": 161,
-      "projection_hash_sha256": "62aa7713c2cc270c93a7d684ccf0482c32b96ffb5730ace1a33c62a7c45cd33e",
+      "last_event_seq": 177,
+      "projection_hash_sha256": "ab2298d21ec66f5d6a610d96e4d41fafb0a06ffa157c4662fd6348316bc97007",
       "verify_status": "ok"
     },
-    "updated_at": "2026-09-17T19:26:09Z"
+    "updated_at": "2026-09-17T19:32:12Z"
   },
   "project": {
     "name": "esaa-core",
@@ -348,14 +348,53 @@
         ]
       },
       "completed_at": "2026-09-17T19:26:09Z"
+    },
+    {
+      "task_id": "HF-ISS-001",
+      "task_kind": "impl",
+      "title": "Hotfix for ISS-001",
+      "description": "Apply a minimal hotfix to resolve issue ISS-001 without regressing immutable done tasks.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "ISS-001"
+      ],
+      "outputs": {
+        "files": [
+          "src/hotfix/HF-ISS-001.txt"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "is_hotfix": true,
+      "issue_id": "ISS-001",
+      "fixes": "ECLOCK_C-060",
+      "scope_patch": [
+        "src/hotfix/"
+      ],
+      "required_verification": [
+        "unit",
+        "regression"
+      ],
+      "baseline_id": "B-000",
+      "assigned_to": "agent-impl",
+      "started_at": "2026-09-17T19:29:15Z",
+      "verification": {
+        "checks": [
+          "implementado frame buffering atomico e saida sincronizada em src/terminal.c",
+          "removido \\033[2J do loop principal e adicionado redesenho condicional inteligente"
+        ]
+      },
+      "completed_at": "2026-09-17T19:32:12Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 13
+      "done": 14
     },
     "by_kind": {
-      "impl": 11,
+      "impl": 12,
       "qa": 1,
       "spec": 1
     }

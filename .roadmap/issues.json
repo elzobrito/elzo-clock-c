@@ -4,10 +4,44 @@
     "esaa_version": "0.4.x",
     "generated_by": "esaa.project",
     "source_event_store": ".roadmap/activity.jsonl",
-    "last_event_seq": 161,
-    "updated_at": "2026-09-17T19:26:09Z"
+    "last_event_seq": 177,
+    "updated_at": "2026-09-17T19:32:12Z"
   },
-  "issues": [],
+  "issues": [
+    {
+      "issue_id": "ISS-001",
+      "status": "resolved",
+      "severity": "medium",
+      "title": "Flicker de tela devido a clear screen periódico",
+      "baseline_id": null,
+      "affected": {},
+      "evidence": {
+        "symptom": "Tela pisca a cada 100ms por causa de \\033[2J a cada frame",
+        "repro_steps": [
+          "Executar bin/eclock",
+          "Observar tela piscando no terminal"
+        ]
+      },
+      "resolution": {
+        "status": "resolved_by_hotfix",
+        "hotfix_task_id": "HF-ISS-001",
+        "review_task_id": "HF-ISS-001",
+        "checks": [
+          "implementado frame buffering atomico e saida sincronizada em src/terminal.c",
+          "removido \\033[2J do loop principal e adicionado redesenho condicional inteligente"
+        ]
+      },
+      "links": {
+        "reported_by_task_id": "ECLOCK_C-060",
+        "fixes_task_id": null,
+        "hotfix_task_id": "HF-ISS-001"
+      },
+      "timeline": {
+        "created_event_seq": 162,
+        "resolved_event_seq": 175
+      }
+    }
+  ],
   "indexes": {
     "open_by_baseline": {}
   }

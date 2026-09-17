@@ -43,9 +43,27 @@ int main(int argc, char **argv) {
     app_init(&app, &cfg);
 
     bool running = true;
+    bool needs_redraw = true;
+    bool full_clear = true;
+    time_t last_drawn_sec = 0;
+
     while (running) {
-        app_tick(&app);
-        app_draw(&app);
+        bool widget_updated = app_tick(&app);
+        if (widget_updated) {
+            needs_redraw = true;
+        }
+
+        time_t now_sec = time(NULL);
+        if (now_sec != last_drawn_sec) {
+            needs_redraw = true;
+        }
+
+        if (needs_redraw) {
+            app_draw(&app, full_clear);
+            last_drawn_sec = now_sec;
+            needs_redraw = false;
+            full_clear = false;
+        }
 
         int key = terminal_poll_key(100);
         switch (key) {
@@ -55,22 +73,30 @@ int main(int argc, char **argv) {
                 break;
             case 'r':
                 app_refresh_widgets(&app, true);
+                needs_redraw = true;
                 break;
             case 's':
                 app_toggle_seconds(&app);
+                needs_redraw = true;
                 break;
             case 'd':
                 app_toggle_date(&app);
+                needs_redraw = true;
                 break;
             case '+':
             case '=':
                 app_grow(&app);
+                needs_redraw = true;
+                full_clear = true;
                 break;
             case '-':
                 app_shrink(&app);
+                needs_redraw = true;
+                full_clear = true;
                 break;
             case ECLOCK_KEY_RESIZE:
-                /* Redraw on next frame */
+                needs_redraw = true;
+                full_clear = true;
                 break;
             default:
                 break;

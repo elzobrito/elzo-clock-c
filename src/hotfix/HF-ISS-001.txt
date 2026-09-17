@@ -1,0 +1,18 @@
+Hotfix ISS-001: Eliminação de flickering na atualização de tela
+
+Problema:
+O loop principal em src/main.c invocava app_draw() a cada 100ms, o qual chamava
+terminal_clear() emitindo a sequência ANSI \033[2J (apagar toda a tela) a cada frame.
+Isso causava piscamento/flickering perceptível no terminal.
+
+Solução implementada:
+1. Double-buffering / frame buffering em src/terminal.c com terminal_begin_frame()
+   e terminal_end_frame(), acumulando todos os comandos ANSI do frame em um único
+   buffer de memória e enviando em uma única chamada fwrite() atômica.
+2. Remoção do \033[2J periódico: o cursor é reposicionado no topo (\033[H) a cada frame.
+   A limpeza completa (\033[2J) ocorre exclusivamente em redimensionamento (SIGWINCH)
+   ou alteração de tamanho dos dígitos (+/-).
+3. Suporte a Synchronized Output (\033[?2025h / \033[?2025l) para renderização atômica
+   sem screen tearing em emuladores de terminal modernos.
+4. Redesenho inteligente: o frame só é desenhado se houve mudança de segundo,
+   atualização de widget, pressionamento de tecla ou redimensionamento.

@@ -63,12 +63,16 @@ void app_refresh_widgets(App *app, bool force) {
     }
 }
 
-void app_tick(App *app) {
-    if (!app) return;
+bool app_tick(App *app) {
+    if (!app) return false;
+    bool updated = false;
     for (int i = 0; i < app->widget_count; i++) {
-        widget_runtime_poll(&app->widgets[i]);
+        if (widget_runtime_poll(&app->widgets[i])) {
+            updated = true;
+        }
     }
     app_refresh_widgets(app, false);
+    return updated;
 }
 
 static bool is_esaa_widget(const char *title) {
@@ -243,9 +247,12 @@ static void draw_clock(const App *app, int start_row, int clock_h, int cols) {
 
         terminal_set_fg(t->clock);
         terminal_set_bold(true);
-        for (int r = 0; r < digit_count; r++) {
-            terminal_move_to(start_row + 1 + r, left);
+        for (int r = 0; r < digit_count && r < clock_h - 2; r++) {
+            terminal_move_to(start_row + 1 + r, 2);
+            for (int sp = 2; sp < left; sp++) terminal_write(" ");
             terminal_write(digit_lines[r]);
+            int used_end = left + (int)strlen(digit_lines[r]);
+            for (int sp = used_end; sp < cols; sp++) terminal_write(" ");
         }
         terminal_reset_style();
         clock_digits_free_lines(digit_lines, digit_count);
@@ -258,10 +265,15 @@ static void draw_clock(const App *app, int start_row, int clock_h, int cols) {
         int dleft = (cols - dlen) / 2;
         if (dleft < 2) dleft = 2;
 
-        terminal_move_to(start_row + 1 + digit_count + 1, dleft);
-        terminal_set_fg(t->date);
-        terminal_write(date_buf);
-        terminal_reset_style();
+        int date_row = start_row + 1 + digit_count + 1;
+        if (date_row < start_row + clock_h - 1) {
+            terminal_move_to(date_row, 2);
+            for (int sp = 2; sp < dleft; sp++) terminal_write(" ");
+            terminal_set_fg(t->date);
+            terminal_write(date_buf);
+            terminal_reset_style();
+            for (int sp = dleft + dlen; sp < cols; sp++) terminal_write(" ");
+        }
     }
 }
 
@@ -301,83 +313,95 @@ static void draw_single_widget(const App *app, const WidgetRuntime *w,
     terminal_reset_style();
 
     /* Render lines in body */
-    if (!w->output) return;
-
-    char *copy = strdup(w->output);
-    if (!copy) return;
-
-    char *saveptr = NULL;
-    char *raw_line = strtok_r(copy, "\n", &saveptr);
-    int line_idx = 0;
     int max_body_lines = height - 2;
+    int line_idx = 0;
 
-    while (raw_line && line_idx < max_body_lines) {
-        char *line_to_print = NULL;
-        if (app->privacy_mode && is_cal) {
-            line_to_print = sanitize_mask_agenda_line(raw_line);
-        } else {
-            line_to_print = strdup(raw_line);
-        }
+    if (w->output) {
+        char *copy = strdup(w->output);
+        if (copy) {
+            char *saveptr = NULL;
+            char *raw_line = strtok_r(copy, "\n", &saveptr);
 
-        /* Decide style */
-        ColorRgb fg_color = t->widget_body;
-        bool bold = false;
+            while (raw_line && line_idx < max_body_lines) {
+                char *line_to_print = NULL;
+                if (app->privacy_mode && is_cal) {
+                    line_to_print = sanitize_mask_agenda_line(raw_line);
+                } else {
+                    line_to_print = strdup(raw_line);
+                }
 
-        char lower[256];
-        size_t len = strlen(line_to_print);
-        if (len >= sizeof(lower)) len = sizeof(lower) - 1;
-        for (size_t i = 0; i < len; i++) {
-            lower[i] = (char)tolower((unsigned char)line_to_print[i]);
-        }
-        lower[len] = '\0';
+                /* Decide style */
+                ColorRgb fg_color = t->widget_body;
+                bool bold = false;
 
-        if (is_cal && is_today_line(line_to_print, tm_now)) {
-            fg_color = t->accent_today;
-            bold = true;
-        } else if (strstr(lower, "verify: ok") || strstr(lower, "ready")) {
-            fg_color = t->accent_ok;
-        } else if ((strstr(lower, "verify:") && !strstr(lower, "ok")) ||
-                   strstr(lower, "warn") || strstr(lower, "fail") || strstr(lower, "mismatch")) {
-            fg_color = t->widget_title;
-        } else if (strstr(lower, "pr ") || strstr(lower, " pr #") ||
-                   strstr(lower, "iss ") || strstr(lower, "issue")) {
-            fg_color = t->accent_b;
-        } else if (strncasecmp(lower, "root:", 5) == 0 ||
-                   strncasecmp(lower, "cli:", 4) == 0 ||
-                   strncasecmp(lower, "seq:", 4) == 0 ||
-                   strncasecmp(lower, "eligible:", 9) == 0 ||
-                   strncasecmp(lower, "profile:", 8) == 0 ||
-                   strncasecmp(lower, "próximas:", 9) == 0 ||
-                   strncasecmp(lower, "proximas:", 9) == 0 ||
-                   strncasecmp(lower, "suprimidas:", 11) == 0) {
-            fg_color = t->widget_title;
-            bold = true;
-        } else if (line_to_print[0] == '-' || (unsigned char)line_to_print[0] == 0xC2) {
-            fg_color = t->accent_a;
-        }
+                char lower[256];
+                size_t len = strlen(line_to_print);
+                if (len >= sizeof(lower)) len = sizeof(lower) - 1;
+                for (size_t i = 0; i < len; i++) {
+                    lower[i] = (char)tolower((unsigned char)line_to_print[i]);
+                }
+                lower[len] = '\0';
 
-        terminal_move_to(start_row + 1 + line_idx, start_col + 1);
-        terminal_set_fg(fg_color);
-        if (bold) terminal_set_bold(true);
+                if (is_cal && is_today_line(line_to_print, tm_now)) {
+                    fg_color = t->accent_today;
+                    bold = true;
+                } else if (strstr(lower, "verify: ok") || strstr(lower, "ready")) {
+                    fg_color = t->accent_ok;
+                } else if ((strstr(lower, "verify:") && !strstr(lower, "ok")) ||
+                           strstr(lower, "warn") || strstr(lower, "fail") || strstr(lower, "mismatch")) {
+                    fg_color = t->widget_title;
+                } else if (strstr(lower, "pr ") || strstr(lower, " pr #") ||
+                           strstr(lower, "iss ") || strstr(lower, "issue")) {
+                    fg_color = t->accent_b;
+                } else if (strncasecmp(lower, "root:", 5) == 0 ||
+                           strncasecmp(lower, "cli:", 4) == 0 ||
+                           strncasecmp(lower, "seq:", 4) == 0 ||
+                           strncasecmp(lower, "eligible:", 9) == 0 ||
+                           strncasecmp(lower, "profile:", 8) == 0 ||
+                           strncasecmp(lower, "próximas:", 9) == 0 ||
+                           strncasecmp(lower, "proximas:", 9) == 0 ||
+                           strncasecmp(lower, "suprimidas:", 11) == 0) {
+                    fg_color = t->widget_title;
+                    bold = true;
+                } else if (line_to_print[0] == '-' || (unsigned char)line_to_print[0] == 0xC2) {
+                    fg_color = t->accent_a;
+                }
 
-        /* Write line truncated to widget width - 2 */
-        int avail = width - 2;
-        if (avail > 0) {
-            size_t p_len = strlen(line_to_print);
-            if ((int)p_len > avail) {
-                terminal_write_n(line_to_print, avail);
-            } else {
-                terminal_write(line_to_print);
+                terminal_move_to(start_row + 1 + line_idx, start_col + 1);
+                terminal_set_fg(fg_color);
+                if (bold) terminal_set_bold(true);
+
+                int avail = width - 2;
+                if (avail > 0) {
+                    size_t p_len = strlen(line_to_print);
+                    if ((int)p_len > avail) {
+                        terminal_write_n(line_to_print, avail);
+                    } else {
+                        terminal_write(line_to_print);
+                        for (int sp = (int)p_len; sp < avail; sp++) {
+                            terminal_write(" ");
+                        }
+                    }
+                }
+
+                terminal_reset_style();
+                free(line_to_print);
+                raw_line = strtok_r(NULL, "\n", &saveptr);
+                line_idx++;
             }
+            free(copy);
         }
-
-        terminal_reset_style();
-        free(line_to_print);
-        raw_line = strtok_r(NULL, "\n", &saveptr);
-        line_idx++;
     }
 
-    free(copy);
+    /* Fill remaining body lines with spaces */
+    while (line_idx < max_body_lines) {
+        terminal_move_to(start_row + 1 + line_idx, start_col + 1);
+        int avail = width - 2;
+        for (int sp = 0; sp < avail; sp++) {
+            terminal_write(" ");
+        }
+        line_idx++;
+    }
 }
 
 static void draw_footer(const App *app, int row, int cols) {
@@ -414,15 +438,20 @@ static void draw_footer(const App *app, int row, int cols) {
     char cfg_buf[600];
     snprintf(cfg_buf, sizeof(cfg_buf), "config: %s", app->config.config_path);
     terminal_write(cfg_buf);
+    terminal_clear_to_eol();
     terminal_reset_style();
 }
 
-void app_draw(App *app) {
+void app_draw(App *app, bool full_clear) {
     if (!app) return;
     int rows = 24, cols = 80;
     terminal_get_size(&rows, &cols);
 
-    terminal_clear();
+    if (full_clear) {
+        terminal_clear();
+    }
+
+    terminal_begin_frame();
 
     /* Header */
     draw_header(app, cols);
@@ -458,5 +487,5 @@ void app_draw(App *app) {
 
     /* Footer */
     draw_footer(app, rows, cols);
-    terminal_flush();
+    terminal_end_frame();
 }

@@ -29,7 +29,7 @@ void widget_runtime_init(WidgetRuntime *w, const WidgetConfig *cfg);
 void widget_runtime_free(WidgetRuntime *w);
 bool widget_runtime_needs_refresh(const WidgetRuntime *w);
 void widget_runtime_refresh(WidgetRuntime *w, const SecurityConfig *sec);
-void widget_runtime_poll(WidgetRuntime *w);
+bool widget_runtime_poll(WidgetRuntime *w);
 
 /* Standalone execution of widget command with timeout and security checks */
 char *widget_execute_command(const WidgetConfig *cfg, const SecurityConfig *sec);

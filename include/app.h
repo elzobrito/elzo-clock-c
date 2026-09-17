@@ -25,8 +25,8 @@ void app_toggle_date(App *app);
 void app_grow(App *app);
 void app_shrink(App *app);
 void app_refresh_widgets(App *app, bool force);
-void app_tick(App *app);
-void app_draw(App *app);
+bool app_tick(App *app);
+void app_draw(App *app, bool full_clear);
 
 void app_calculate_widget_widths(int total_width, int widget_count,
                                  const WidgetRuntime *widgets, int *out_widths);

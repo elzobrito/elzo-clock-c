@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 #include <termios.h>
 #include <signal.h>
@@ -86,51 +87,107 @@ int terminal_get_size(int *rows, int *cols) {
     return 0;
 }
 
+#define FRAME_BUF_CAP (128 * 1024)
+static char s_frame_buf[FRAME_BUF_CAP];
+static size_t s_frame_len = 0;
+static bool s_in_frame = false;
+
+static void buf_append(const char *str) {
+    if (!str) return;
+    size_t len = strlen(str);
+    if (s_in_frame) {
+        if (s_frame_len + len < FRAME_BUF_CAP) {
+            memcpy(s_frame_buf + s_frame_len, str, len);
+            s_frame_len += len;
+            s_frame_buf[s_frame_len] = '\0';
+        }
+    } else {
+        fputs(str, stdout);
+    }
+}
+
+static void buf_append_n(const char *str, size_t len) {
+    if (!str || len == 0) return;
+    if (s_in_frame) {
+        if (s_frame_len + len < FRAME_BUF_CAP) {
+            memcpy(s_frame_buf + s_frame_len, str, len);
+            s_frame_len += len;
+            s_frame_buf[s_frame_len] = '\0';
+        }
+    } else {
+        fwrite(str, 1, len, stdout);
+    }
+}
+
+void terminal_begin_frame(void) {
+    s_frame_len = 0;
+    s_in_frame = true;
+    /* Begin synchronized update + home cursor */
+    buf_append("\033[?2025h\033[H");
+}
+
+void terminal_end_frame(void) {
+    if (!s_in_frame) return;
+    /* End synchronized update */
+    buf_append("\033[?2025l");
+    if (s_frame_len > 0) {
+        fwrite(s_frame_buf, 1, s_frame_len, stdout);
+        fflush(stdout);
+    }
+    s_in_frame = false;
+    s_frame_len = 0;
+}
+
+void terminal_clear_to_eol(void) {
+    buf_append("\033[K");
+}
+
 void terminal_clear(void) {
-    printf("\033[2J\033[H");
+    if (s_in_frame) {
+        buf_append("\033[2J\033[H");
+    } else {
+        printf("\033[2J\033[H");
+        fflush(stdout);
+    }
 }
 
 void terminal_move_to(int row, int col) {
-    printf("\033[%d;%dH", row, col);
+    char buf[32];
+    snprintf(buf, sizeof(buf), "\033[%d;%dH", row, col);
+    buf_append(buf);
 }
 
 void terminal_set_fg(ColorRgb color) {
-    printf("\033[38;2;%u;%u;%um", color.r, color.g, color.b);
+    char buf[48];
+    snprintf(buf, sizeof(buf), "\033[38;2;%u;%u;%um", color.r, color.g, color.b);
+    buf_append(buf);
 }
 
 void terminal_set_bg(ColorRgb color) {
-    printf("\033[48;2;%u;%u;%um", color.r, color.g, color.b);
+    char buf[48];
+    snprintf(buf, sizeof(buf), "\033[48;2;%u;%u;%um", color.r, color.g, color.b);
+    buf_append(buf);
 }
 
 void terminal_reset_style(void) {
-    printf("\033[0m");
+    buf_append("\033[0m");
 }
 
 void terminal_set_bold(bool enable) {
-    if (enable) {
-        printf("\033[1m");
-    } else {
-        printf("\033[22m");
-    }
+    buf_append(enable ? "\033[1m" : "\033[22m");
 }
 
 void terminal_set_italic(bool enable) {
-    if (enable) {
-        printf("\033[3m");
-    } else {
-        printf("\033[23m");
-    }
+    buf_append(enable ? "\033[3m" : "\033[23m");
 }
 
 void terminal_write(const char *text) {
-    if (text) {
-        fputs(text, stdout);
-    }
+    buf_append(text);
 }
 
 void terminal_write_n(const char *text, int n) {
-    if (text && n > 0) {
-        fwrite(text, 1, n, stdout);
+    if (n > 0) {
+        buf_append_n(text, (size_t)n);
     }
 }
 

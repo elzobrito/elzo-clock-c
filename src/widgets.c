@@ -289,8 +289,9 @@ void widget_runtime_refresh(WidgetRuntime *w, const SecurityConfig *sec) {
     }
 }
 
-void widget_runtime_poll(WidgetRuntime *w) {
-    if (!w) return;
+bool widget_runtime_poll(WidgetRuntime *w) {
+    if (!w) return false;
+    bool updated = false;
     pthread_mutex_lock(&w->lock);
     if (w->has_pending) {
         free(w->output);
@@ -300,6 +301,8 @@ void widget_runtime_poll(WidgetRuntime *w) {
         w->is_running = false;
         w->last_run = time(NULL);
         snprintf(w->running_hint, sizeof(w->running_hint), "↻ %lus", (unsigned long)w->refresh_secs);
+        updated = true;
     }
     pthread_mutex_unlock(&w->lock);
+    return updated;
 }

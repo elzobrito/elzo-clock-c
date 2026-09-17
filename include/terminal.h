@@ -13,6 +13,9 @@ void terminal_restore(void);
 int terminal_get_size(int *rows, int *cols);
 
 void terminal_clear(void);
+void terminal_begin_frame(void);
+void terminal_end_frame(void);
+void terminal_clear_to_eol(void);
 void terminal_move_to(int row, int col);
 void terminal_set_fg(ColorRgb color);
 void terminal_set_bg(ColorRgb color);
