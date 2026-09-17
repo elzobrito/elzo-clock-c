@@ -345,6 +345,66 @@ void config_free(Config *cfg) {
     cfg->widget_count = 0;
 }
 
+static void escape_toml_string(const char *src, char *dst, size_t dst_size) {
+    if (!dst || dst_size == 0) return;
+    if (!src) {
+        dst[0] = '\0';
+        return;
+    }
+    size_t j = 0;
+    for (size_t i = 0; src[i] && j + 2 < dst_size; i++) {
+        if (src[i] == '\\' || src[i] == '"') {
+            dst[j++] = '\\';
+        }
+        dst[j++] = src[i];
+    }
+    dst[j] = '\0';
+}
+
+int resolve_esaa_path(const char *input, char *out_canonical, size_t max_len, char *err_msg, size_t err_len) {
+    if (!input || input[0] == '\0') {
+        if (err_msg && err_len > 0) snprintf(err_msg, err_len, "caminho não informado");
+        return -1;
+    }
+
+    char expanded[1024];
+    if (input[0] == '~' && (input[1] == '/' || input[1] == '\0')) {
+        const char *home = getenv("HOME");
+        if (!home || home[0] == '\0') {
+            if (err_msg && err_len > 0) snprintf(err_msg, err_len, "variável HOME não definida para expansão de ~");
+            return -1;
+        }
+        snprintf(expanded, sizeof(expanded), "%s%s", home, input + 1);
+    } else {
+        snprintf(expanded, sizeof(expanded), "%s", input);
+    }
+
+    char *canonical = realpath(expanded, NULL);
+    if (!canonical) {
+        if (err_msg && err_len > 0) {
+            snprintf(err_msg, err_len, "não foi possível acessar %s: %s", expanded, strerror(errno));
+        }
+        return -1;
+    }
+
+    char check_roadmap[1024];
+    snprintf(check_roadmap, sizeof(check_roadmap), "%s/.roadmap", canonical);
+    struct stat st;
+    if (stat(check_roadmap, &st) != 0 || !S_ISDIR(st.st_mode)) {
+        if (err_msg && err_len > 0) {
+            snprintf(err_msg, err_len, "%s não é um workspace ESAA: .roadmap/ não encontrado", canonical);
+        }
+        free(canonical);
+        return -1;
+    }
+
+    if (out_canonical && max_len > 0) {
+        snprintf(out_canonical, max_len, "%s", canonical);
+    }
+    free(canonical);
+    return 0;
+}
+
 const char *cli_usage(void) {
     return "Uso: eclock [--path <workspace-esaa>]\n\n"
            "Opções:\n"
@@ -370,25 +430,9 @@ int cli_parse(int argc, char **argv, CliOptions *opts, char *err_msg, size_t err
                 return -1;
             }
             const char *val = argv[++i];
-            char *canonical = realpath(val, NULL);
-            if (!canonical) {
-                if (err_msg && err_len > 0) {
-                    snprintf(err_msg, err_len, "não foi possível acessar %s: %s", val, strerror(errno));
-                }
+            if (resolve_esaa_path(val, opts->esaa_root, sizeof(opts->esaa_root), err_msg, err_len) != 0) {
                 return -1;
             }
-            char check_roadmap[1024];
-            snprintf(check_roadmap, sizeof(check_roadmap), "%s/.roadmap", canonical);
-            struct stat st;
-            if (stat(check_roadmap, &st) != 0 || !S_ISDIR(st.st_mode)) {
-                if (err_msg && err_len > 0) {
-                    snprintf(err_msg, err_len, "%s não é um workspace ESAA: .roadmap/ não encontrado", canonical);
-                }
-                free(canonical);
-                return -1;
-            }
-            snprintf(opts->esaa_root, sizeof(opts->esaa_root), "%s", canonical);
-            free(canonical);
             opts->has_esaa_root = true;
         } else {
             if (err_msg && err_len > 0) snprintf(err_msg, err_len, "argumento desconhecido: %s", arg);
@@ -424,5 +468,152 @@ int cli_apply_esaa_root(Config *cfg, const char *root_path, char *err_msg, size_
         snprintf(err_msg, err_len, "widget eclock-esaa não encontrado na configuração");
     }
     return -1;
+}
+
+int config_save_esaa_path(const char *config_path, const char *new_path) {
+    char target_path[512];
+    if (config_path && config_path[0] != '\0') {
+        safe_strncpy(target_path, config_path, sizeof(target_path));
+    } else {
+        if (config_get_path(target_path, sizeof(target_path)) != 0) {
+            return -1;
+        }
+    }
+
+    if (access(target_path, F_OK) != 0) {
+        if (config_create_default_file(target_path) != 0) {
+            return -1;
+        }
+    }
+
+    FILE *fp = fopen(target_path, "r");
+    if (!fp) {
+        return -1;
+    }
+
+    char **lines = NULL;
+    int line_count = 0;
+    int line_cap = 0;
+
+    char *line_buf = NULL;
+    size_t line_len = 0;
+    ssize_t nread;
+    while ((nread = getline(&line_buf, &line_len, fp)) != -1) {
+        if (line_count + 1 >= line_cap) {
+            line_cap = line_cap == 0 ? 64 : line_cap * 2;
+            char **new_lines = realloc(lines, sizeof(char *) * line_cap);
+            if (!new_lines) {
+                free(line_buf);
+                fclose(fp);
+                for (int i = 0; i < line_count; i++) free(lines[i]);
+                free(lines);
+                return -1;
+            }
+            lines = new_lines;
+        }
+        lines[line_count++] = strdup(line_buf);
+    }
+    free(line_buf);
+    fclose(fp);
+
+    char new_cmd_line[1024];
+    if (new_path && new_path[0] != '\0') {
+        char escaped[512];
+        escape_toml_string(new_path, escaped, sizeof(escaped));
+        snprintf(new_cmd_line, sizeof(new_cmd_line), "command_argv = [\"eclock-esaa\", \"%s\"]\n", escaped);
+    } else {
+        snprintf(new_cmd_line, sizeof(new_cmd_line), "command_argv = [\"eclock-esaa\"]\n");
+    }
+
+    /* Locate ESAA widget block */
+    int esaa_start = -1;
+    int esaa_end = -1;
+    for (int i = 0; i < line_count; i++) {
+        const char *trimmed = lines[i];
+        while (*trimmed == ' ' || *trimmed == '\t') trimmed++;
+        if (strncmp(trimmed, "[[widgets]]", 11) == 0) {
+            int block_start = i;
+            int block_end = line_count;
+            bool is_esaa = false;
+            for (int j = block_start + 1; j < line_count; j++) {
+                const char *jt = lines[j];
+                while (*jt == ' ' || *jt == '\t') jt++;
+                if (jt[0] == '[') {
+                    block_end = j;
+                    break;
+                }
+                if (strstr(lines[j], "\"ESAA\"") || strstr(lines[j], "'ESAA'") ||
+                    strstr(lines[j], "\"eclock-esaa\"") || strstr(lines[j], "'eclock-esaa'")) {
+                    is_esaa = true;
+                }
+            }
+            if (is_esaa) {
+                esaa_start = block_start;
+                esaa_end = block_end;
+                break;
+            }
+        }
+    }
+
+    char tmp_path[600];
+    snprintf(tmp_path, sizeof(tmp_path), "%s.tmp.%d", target_path, (int)getpid());
+    int out_fd = open(tmp_path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    if (out_fd < 0) {
+        for (int i = 0; i < line_count; i++) free(lines[i]);
+        free(lines);
+        return -1;
+    }
+    FILE *out = fdopen(out_fd, "w");
+    if (!out) {
+        close(out_fd);
+        unlink(tmp_path);
+        for (int i = 0; i < line_count; i++) free(lines[i]);
+        free(lines);
+        return -1;
+    }
+
+    if (esaa_start >= 0) {
+        bool replaced = false;
+        for (int i = 0; i < line_count; i++) {
+            if (i >= esaa_start && i < esaa_end) {
+                const char *trimmed = lines[i];
+                while (*trimmed == ' ' || *trimmed == '\t') trimmed++;
+                if (strncmp(trimmed, "command_argv", 12) == 0 || strncmp(trimmed, "command", 7) == 0) {
+                    if (!replaced) {
+                        fputs(new_cmd_line, out);
+                        replaced = true;
+                    }
+                    continue;
+                }
+            }
+            fputs(lines[i], out);
+            if (i == esaa_end - 1 && !replaced) {
+                fputs(new_cmd_line, out);
+                replaced = true;
+            }
+        }
+    } else {
+        for (int i = 0; i < line_count; i++) {
+            fputs(lines[i], out);
+        }
+        fputs("\n[[widgets]]\n", out);
+        fputs("title = \"ESAA\"\n", out);
+        fputs(new_cmd_line, out);
+        fputs("refresh_secs = 1\n", out);
+        fputs("timeout_secs = 20\n", out);
+    }
+
+    fclose(out);
+    chmod(tmp_path, 0600);
+
+    for (int i = 0; i < line_count; i++) free(lines[i]);
+    free(lines);
+
+    if (rename(tmp_path, target_path) != 0) {
+        unlink(tmp_path);
+        return -1;
+    }
+
+    return 0;
 }
 

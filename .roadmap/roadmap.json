@@ -7,11 +7,11 @@
     "run": {
       "run_id": "RUN-0001",
       "status": "success",
-      "last_event_seq": 177,
-      "projection_hash_sha256": "ab2298d21ec66f5d6a610d96e4d41fafb0a06ffa157c4662fd6348316bc97007",
+      "last_event_seq": 189,
+      "projection_hash_sha256": "6cf15f8886d4ba72dd031be79f233f62ac51923dac53943e5c480cb212dc9994",
       "verify_status": "ok"
     },
-    "updated_at": "2026-09-17T19:32:12Z"
+    "updated_at": "2026-09-17T19:43:36Z"
   },
   "project": {
     "name": "esaa-core",
@@ -387,14 +387,39 @@
         ]
       },
       "completed_at": "2026-09-17T19:32:12Z"
+    },
+    {
+      "task_id": "ECLOCK_C-070",
+      "task_kind": "impl",
+      "title": "Adicionar atalho 'p' para configuracao interativa do caminho ESAA no app",
+      "description": "Adicionar atalho 'p' para configuracao interativa do caminho ESAA no app",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-09-17T19:37:42Z",
+      "verification": {
+        "checks": [
+          "implementado resolve_esaa_path e config_save_esaa_path com escape TOML e permissão 0600 em src/config.c",
+          "adicionado prompt interativo com atalho 'p', edição, backspace, ESC e validação inline em src/app.c e src/main.c",
+          "adicionados testes unitários ponta a ponta em tests/test_config.c com 100% de aprovação"
+        ]
+      },
+      "completed_at": "2026-09-17T19:43:36Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 14
+      "done": 15
     },
     "by_kind": {
-      "impl": 12,
+      "impl": 13,
       "qa": 1,
       "spec": 1
     }

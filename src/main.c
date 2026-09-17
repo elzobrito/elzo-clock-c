@@ -66,40 +66,51 @@ int main(int argc, char **argv) {
         }
 
         int key = terminal_poll_key(100);
-        switch (key) {
-            case 'q':
-            case ECLOCK_KEY_ESC:
-                running = false;
-                break;
-            case 'r':
-                app_refresh_widgets(&app, true);
-                needs_redraw = true;
-                break;
-            case 's':
-                app_toggle_seconds(&app);
-                needs_redraw = true;
-                break;
-            case 'd':
-                app_toggle_date(&app);
-                needs_redraw = true;
-                break;
-            case '+':
-            case '=':
-                app_grow(&app);
-                needs_redraw = true;
-                full_clear = true;
-                break;
-            case '-':
-                app_shrink(&app);
-                needs_redraw = true;
-                full_clear = true;
-                break;
-            case ECLOCK_KEY_RESIZE:
-                needs_redraw = true;
-                full_clear = true;
-                break;
-            default:
-                break;
+        if (key == ECLOCK_KEY_RESIZE) {
+            needs_redraw = true;
+            full_clear = true;
+        } else if (app.prompt_active) {
+            if (key != ECLOCK_KEY_TIMEOUT) {
+                if (app_prompt_handle_key(&app, key)) {
+                    needs_redraw = true;
+                }
+            }
+        } else {
+            switch (key) {
+                case 'q':
+                case ECLOCK_KEY_ESC:
+                    running = false;
+                    break;
+                case 'p':
+                    app_prompt_start(&app);
+                    needs_redraw = true;
+                    break;
+                case 'r':
+                    app_refresh_widgets(&app, true);
+                    needs_redraw = true;
+                    break;
+                case 's':
+                    app_toggle_seconds(&app);
+                    needs_redraw = true;
+                    break;
+                case 'd':
+                    app_toggle_date(&app);
+                    needs_redraw = true;
+                    break;
+                case '+':
+                case '=':
+                    app_grow(&app);
+                    needs_redraw = true;
+                    full_clear = true;
+                    break;
+                case '-':
+                    app_shrink(&app);
+                    needs_redraw = true;
+                    full_clear = true;
+                    break;
+                default:
+                    break;
+            }
         }
     }
 

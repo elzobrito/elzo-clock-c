@@ -58,4 +58,7 @@ int cli_parse(int argc, char **argv, CliOptions *opts, char *err_msg, size_t err
 int cli_apply_esaa_root(Config *cfg, const char *root_path, char *err_msg, size_t err_len);
 const char *cli_usage(void);
 
+int resolve_esaa_path(const char *input, char *out_canonical, size_t max_len, char *err_msg, size_t err_len);
+int config_save_esaa_path(const char *config_path, const char *new_path);
+
 #endif /* ECLOCK_CONFIG_H */

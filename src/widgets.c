@@ -284,8 +284,6 @@ void widget_runtime_refresh(WidgetRuntime *w, const SecurityConfig *sec) {
         for (int i = 0; i < args->cfg.argc; i++) free(args->cfg.argv[i]);
         free(args->cfg.command);
         free(args);
-    } else {
-        pthread_detach(w->worker_thread);
     }
 }
 
@@ -298,6 +296,7 @@ bool widget_runtime_poll(WidgetRuntime *w) {
         w->output = w->pending_output;
         w->pending_output = NULL;
         w->has_pending = false;
+        pthread_join(w->worker_thread, NULL);
         w->is_running = false;
         w->last_run = time(NULL);
         snprintf(w->running_hint, sizeof(w->running_hint), "↻ %lus", (unsigned long)w->refresh_secs);

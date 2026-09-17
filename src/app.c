@@ -14,6 +14,12 @@ void app_init(App *app, const Config *cfg) {
     if (!app || !cfg) return;
     memset(app, 0, sizeof(*app));
     app->config = *cfg;
+    for (int i = 0; i < cfg->widget_count; i++) {
+        for (int k = 0; k < cfg->widgets[i].argc; k++) {
+            app->config.widgets[i].argv[k] = cfg->widgets[i].argv[k] ? strdup(cfg->widgets[i].argv[k]) : NULL;
+        }
+        app->config.widgets[i].command = cfg->widgets[i].command ? strdup(cfg->widgets[i].command) : NULL;
+    }
     app->theme = theme_named(cfg->clock.color);
     app->show_seconds = cfg->clock.show_seconds;
     app->show_date = cfg->clock.show_date;
@@ -409,6 +415,40 @@ static void draw_footer(const App *app, int row, int cols) {
     const Theme *t = &app->theme;
     terminal_move_to(row, 1);
 
+    if (app->prompt_active) {
+        terminal_set_fg(t->accent_b);
+        terminal_set_bold(true);
+        terminal_write(" Caminho ESAA: ");
+        terminal_reset_style();
+
+        terminal_set_fg(t->clock);
+        terminal_set_bold(true);
+        terminal_write(app->prompt_input);
+        terminal_write("█");
+        terminal_reset_style();
+
+        terminal_set_fg(t->footer);
+        terminal_write("  [");
+        terminal_set_fg(t->footer_key);
+        terminal_write("Enter");
+        terminal_set_fg(t->footer);
+        terminal_write(": salvar | ");
+        terminal_set_fg(t->footer_key);
+        terminal_write("Esc");
+        terminal_set_fg(t->footer);
+        terminal_write(": cancelar]");
+
+        if (app->prompt_status[0] != '\0') {
+            terminal_write("  ");
+            terminal_set_fg(app->prompt_status_is_error ? t->widget_title : t->accent_ok);
+            terminal_set_bold(true);
+            terminal_write(app->prompt_status);
+            terminal_reset_style();
+        }
+        terminal_clear_to_eol();
+        return;
+    }
+
     terminal_set_fg(t->footer_key);
     terminal_write("q");
     terminal_set_fg(t->footer);
@@ -422,7 +462,7 @@ static void draw_footer(const App *app, int row, int cols) {
     terminal_set_fg(t->footer_key);
     terminal_write("s");
     terminal_set_fg(t->footer);
-    terminal_write(" segundos  ");
+    terminal_write(" seg  ");
 
     terminal_set_fg(t->footer_key);
     terminal_write("d");
@@ -430,16 +470,146 @@ static void draw_footer(const App *app, int row, int cols) {
     terminal_write(" data  ");
 
     terminal_set_fg(t->footer_key);
+    terminal_write("p");
+    terminal_set_fg(t->footer);
+    terminal_write(" workspace  ");
+
+    terminal_set_fg(t->footer_key);
     terminal_write("+/-");
     terminal_set_fg(t->footer);
-    terminal_write(" tamanho  ");
+    terminal_write(" tam  ");
 
-    terminal_set_fg(t->subtitle);
-    char cfg_buf[600];
-    snprintf(cfg_buf, sizeof(cfg_buf), "config: %s", app->config.config_path);
-    terminal_write(cfg_buf);
+    if (app->prompt_status[0] != '\0' && (time(NULL) - app->prompt_status_time < 5)) {
+        terminal_set_fg(app->prompt_status_is_error ? t->widget_title : t->accent_ok);
+        terminal_set_bold(true);
+        terminal_write(app->prompt_status);
+        terminal_reset_style();
+    } else {
+        terminal_set_fg(t->subtitle);
+        char cfg_buf[600];
+        snprintf(cfg_buf, sizeof(cfg_buf), "config: %s", app->config.config_path);
+        terminal_write(cfg_buf);
+        terminal_reset_style();
+    }
     terminal_clear_to_eol();
-    terminal_reset_style();
+}
+
+void app_prompt_start(App *app) {
+    if (!app) return;
+    app->prompt_active = true;
+    app->prompt_input[0] = '\0';
+    app->prompt_cursor = 0;
+    app->prompt_status[0] = '\0';
+    app->prompt_status_is_error = false;
+    app->prompt_status_time = 0;
+
+    for (int i = 0; i < app->widget_count; i++) {
+        WidgetRuntime *w = &app->widgets[i];
+        if (w->argc > 1 && w->argv[0]) {
+            const char *base = strrchr(w->argv[0], '/');
+            base = base ? base + 1 : w->argv[0];
+            if (strcmp(base, "eclock-esaa") == 0 && w->argv[1]) {
+                snprintf(app->prompt_input, sizeof(app->prompt_input), "%s", w->argv[1]);
+                app->prompt_cursor = (int)strlen(app->prompt_input);
+                break;
+            }
+        }
+    }
+}
+
+bool app_prompt_handle_key(App *app, int key) {
+    if (!app || !app->prompt_active) return false;
+
+    if (key == ECLOCK_KEY_ESC) {
+        app->prompt_active = false;
+        app->prompt_status[0] = '\0';
+        return true;
+    }
+
+    if (key == '\n' || key == '\r') {
+        char canonical[1024];
+        char err[256];
+        if (resolve_esaa_path(app->prompt_input, canonical, sizeof(canonical), err, sizeof(err)) != 0) {
+            snprintf(app->prompt_status, sizeof(app->prompt_status), "Erro: %.240s", err);
+            app->prompt_status_is_error = true;
+            app->prompt_status_time = time(NULL);
+            return true;
+        }
+
+        bool found = false;
+        for (int i = 0; i < app->widget_count; i++) {
+            WidgetRuntime *w = &app->widgets[i];
+            if (w->argc > 0 && w->argv[0]) {
+                const char *base = strrchr(w->argv[0], '/');
+                base = base ? base + 1 : w->argv[0];
+                if (strcmp(base, "eclock-esaa") == 0) {
+                    for (int k = 1; k < w->argc; k++) {
+                        free(w->argv[k]);
+                        w->argv[k] = NULL;
+                    }
+                    w->argv[1] = strdup(canonical);
+                    w->argc = 2;
+                    free(w->command);
+                    w->command = NULL;
+                    found = true;
+                    break;
+                }
+            }
+        }
+
+        for (int i = 0; i < app->config.widget_count; i++) {
+            WidgetConfig *wc = &app->config.widgets[i];
+            if (wc->argc > 0 && wc->argv[0]) {
+                const char *base = strrchr(wc->argv[0], '/');
+                base = base ? base + 1 : wc->argv[0];
+                if (strcmp(base, "eclock-esaa") == 0) {
+                    for (int k = 1; k < wc->argc; k++) {
+                        free(wc->argv[k]);
+                        wc->argv[k] = NULL;
+                    }
+                    wc->argv[1] = strdup(canonical);
+                    wc->argc = 2;
+                    free(wc->command);
+                    wc->command = NULL;
+                    break;
+                }
+            }
+        }
+
+        if (found) {
+            app_refresh_widgets(app, true);
+        }
+
+        if (config_save_esaa_path(app->config.config_path, canonical) != 0) {
+            snprintf(app->prompt_status, sizeof(app->prompt_status), "Salvo em memória; falha ao salvar config");
+            app->prompt_status_is_error = true;
+        } else {
+            snprintf(app->prompt_status, sizeof(app->prompt_status), "Workspace salvo: %.950s", canonical);
+            app->prompt_status_is_error = false;
+        }
+        app->prompt_status_time = time(NULL);
+        app->prompt_active = false;
+        return true;
+    }
+
+    if (key == 127 || key == '\b') {
+        if (app->prompt_cursor > 0) {
+            app->prompt_cursor--;
+            app->prompt_input[app->prompt_cursor] = '\0';
+            return true;
+        }
+        return false;
+    }
+
+    if ((key >= 32 && key <= 126) || (key >= 128 && key <= 255)) {
+        if (app->prompt_cursor < (int)sizeof(app->prompt_input) - 1) {
+            app->prompt_input[app->prompt_cursor++] = (char)key;
+            app->prompt_input[app->prompt_cursor] = '\0';
+            return true;
+        }
+    }
+
+    return false;
 }
 
 void app_draw(App *app, bool full_clear) {

@@ -19,6 +19,9 @@ void test_privacy_mode_agenda_masking(void);
 void test_parses_valid_config(void);
 void test_restricted_perms(void);
 void test_cli_options_parse_and_validate(void);
+void test_resolve_esaa_path(void);
+void test_config_save_esaa_path(void);
+void test_app_prompt_interaction(void);
 
 /* Declared in test_layout.c */
 void test_esaa_gets_half_width_without_changing_order(void);
@@ -44,6 +47,9 @@ int main(void) {
     RUN_TEST(test_parses_valid_config);
     RUN_TEST(test_restricted_perms);
     RUN_TEST(test_cli_options_parse_and_validate);
+    RUN_TEST(test_resolve_esaa_path);
+    RUN_TEST(test_config_save_esaa_path);
+    RUN_TEST(test_app_prompt_interaction);
 
     /* Layout */
     RUN_TEST(test_esaa_gets_half_width_without_changing_order);
