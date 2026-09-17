@@ -1,0 +1,58 @@
+#include "test_harness.h"
+
+int g_tests_run = 0;
+int g_tests_passed = 0;
+int g_tests_failed = 0;
+
+/* Declared in test_clock_digits.c */
+void test_zero_is_solid_blocks(void);
+void test_every_supported_glyph_renders_at_each_scale(void);
+void test_unknown_glyph_renders_as_blank_space(void);
+
+/* Declared in test_sanitize.c */
+void test_strips_ansi_and_c0(void);
+void test_redacts_google_and_github_tokens(void);
+void test_redacts_pem(void);
+void test_privacy_mode_agenda_masking(void);
+
+/* Declared in test_config.c */
+void test_parses_valid_config(void);
+void test_restricted_perms(void);
+void test_cli_options_parse_and_validate(void);
+
+/* Declared in test_layout.c */
+void test_esaa_gets_half_width_without_changing_order(void);
+void test_widgets_without_esaa_keep_equal_widths(void);
+
+int main(void) {
+    printf("========================================\n");
+    printf("  elzo-clock-c: Executando suite de testes\n");
+    printf("========================================\n\n");
+
+    /* Clock digits */
+    RUN_TEST(test_zero_is_solid_blocks);
+    RUN_TEST(test_every_supported_glyph_renders_at_each_scale);
+    RUN_TEST(test_unknown_glyph_renders_as_blank_space);
+
+    /* Sanitize */
+    RUN_TEST(test_strips_ansi_and_c0);
+    RUN_TEST(test_redacts_google_and_github_tokens);
+    RUN_TEST(test_redacts_pem);
+    RUN_TEST(test_privacy_mode_agenda_masking);
+
+    /* Config */
+    RUN_TEST(test_parses_valid_config);
+    RUN_TEST(test_restricted_perms);
+    RUN_TEST(test_cli_options_parse_and_validate);
+
+    /* Layout */
+    RUN_TEST(test_esaa_gets_half_width_without_changing_order);
+    RUN_TEST(test_widgets_without_esaa_keep_equal_widths);
+
+    printf("\n========================================\n");
+    printf("Resultado: %d executados, %d passaram, %d falharam\n",
+           g_tests_run, g_tests_passed, g_tests_failed);
+    printf("========================================\n");
+
+    return (g_tests_failed == 0) ? 0 : 1;
+}

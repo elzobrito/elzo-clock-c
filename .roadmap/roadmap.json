@@ -1,0 +1,363 @@
+{
+  "meta": {
+    "schema_version": "0.4.1",
+    "esaa_version": "0.4.x",
+    "immutable_done": true,
+    "master_correlation_id": "CID-ESAA-INIT",
+    "run": {
+      "run_id": "RUN-0001",
+      "status": "success",
+      "last_event_seq": 161,
+      "projection_hash_sha256": "62aa7713c2cc270c93a7d684ccf0482c32b96ffb5730ace1a33c62a7c45cd33e",
+      "verify_status": "ok"
+    },
+    "updated_at": "2026-09-17T19:26:09Z"
+  },
+  "project": {
+    "name": "esaa-core",
+    "audit_scope": ".roadmap/"
+  },
+  "tasks": [
+    {
+      "task_id": "ECLOCK_C-001",
+      "task_kind": "spec",
+      "title": "Especificar arquitetura e paridade do elzo-clock em C",
+      "description": "Especificar arquitetura e paridade do elzo-clock em C",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-spec",
+      "started_at": "2026-09-17T19:15:43Z",
+      "verification": {
+        "checks": [
+          "docs/spec/ECLOCK_C-001.md criado com requisitos e paridade"
+        ]
+      },
+      "completed_at": "2026-09-17T19:15:55Z"
+    },
+    {
+      "task_id": "ECLOCK_C-002",
+      "task_kind": "impl",
+      "title": "Estruturar build system Makefile e tomlc99",
+      "description": "Estruturar build system Makefile e tomlc99",
+      "status": "done",
+      "depends_on": [
+        "ECLOCK_C-001"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-09-17T19:16:02Z",
+      "verification": {
+        "checks": [
+          "Makefile configurado com targets all, clean, test, ASAN",
+          "tomlc99 vendorado e compilado sem warnings"
+        ]
+      },
+      "completed_at": "2026-09-17T19:16:43Z"
+    },
+    {
+      "task_id": "ECLOCK_C-010",
+      "task_kind": "impl",
+      "title": "Implementar motor de terminal ANSI, raw mode, cores RGB e signal handling",
+      "description": "Implementar motor de terminal ANSI, raw mode, cores RGB e signal handling",
+      "status": "done",
+      "depends_on": [
+        "ECLOCK_C-002"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-09-17T19:16:47Z",
+      "verification": {
+        "checks": [
+          "include/terminal.h e src/terminal.c implementados com raw mode, poll e alternate screen",
+          "include/theme.h e src/theme.c implementados com paleta akita e temas simples"
+        ]
+      },
+      "completed_at": "2026-09-17T19:17:22Z"
+    },
+    {
+      "task_id": "ECLOCK_C-011",
+      "task_kind": "impl",
+      "title": "Implementar gerador de digitos bricks e layout do relogio",
+      "description": "Implementar gerador de digitos bricks e layout do relogio",
+      "status": "done",
+      "depends_on": [
+        "ECLOCK_C-010"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-09-17T19:17:27Z",
+      "verification": {
+        "checks": [
+          "include/clock_digits.h e src/clock_digits.c implementados com blocos sólidos e escalas 1..3"
+        ]
+      },
+      "completed_at": "2026-09-17T19:17:53Z"
+    },
+    {
+      "task_id": "ECLOCK_C-020",
+      "task_kind": "impl",
+      "title": "Implementar suporte a config.toml com tomlc99 e permissoes 0600/0700",
+      "description": "Implementar suporte a config.toml com tomlc99 e permissoes 0600/0700",
+      "status": "done",
+      "depends_on": [
+        "ECLOCK_C-011"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-09-17T19:17:57Z",
+      "verification": {
+        "checks": [
+          "include/config.h e src/config.c implementados com tomlc99",
+          "criacao de arquivo default com permissoes 0600 e diretorio 0700"
+        ]
+      },
+      "completed_at": "2026-09-17T19:18:47Z"
+    },
+    {
+      "task_id": "ECLOCK_C-021",
+      "task_kind": "impl",
+      "title": "Implementar parsing de CLI com opcao --path para workspace ESAA e --help",
+      "description": "Implementar parsing de CLI com opcao --path para workspace ESAA e --help",
+      "status": "done",
+      "depends_on": [
+        "ECLOCK_C-020"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-09-17T19:18:51Z",
+      "verification": {
+        "checks": [
+          "funções cli_parse e cli_apply_esaa_root implementadas com validação de .roadmap e canonicalização"
+        ]
+      },
+      "completed_at": "2026-09-17T19:19:19Z"
+    },
+    {
+      "task_id": "ECLOCK_C-030",
+      "task_kind": "impl",
+      "title": "Implementar motor de widgets assincronos com pthread e timeout",
+      "description": "Implementar motor de widgets assincronos com pthread e timeout",
+      "status": "done",
+      "depends_on": [
+        "ECLOCK_C-021"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-09-17T19:19:22Z",
+      "verification": {
+        "checks": [
+          "include/widgets.h e src/widgets.c implementados com pthread, mutex e polling nao-bloqueante"
+        ]
+      },
+      "completed_at": "2026-09-17T19:20:31Z"
+    },
+    {
+      "task_id": "ECLOCK_C-031",
+      "task_kind": "impl",
+      "title": "Implementar modelo de seguranca com argv direto, allowlist e privacy_mode",
+      "description": "Implementar modelo de seguranca com argv direto, allowlist e privacy_mode",
+      "status": "done",
+      "depends_on": [
+        "ECLOCK_C-030"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-09-17T19:20:35Z",
+      "verification": {
+        "checks": [
+          "execucao direta argv sem invocacao de /bin/sh e validacao de allowlist",
+          "suporte a privacy_mode com mascaramento de eventos"
+        ]
+      },
+      "completed_at": "2026-09-17T19:20:44Z"
+    },
+    {
+      "task_id": "ECLOCK_C-032",
+      "task_kind": "impl",
+      "title": "Implementar sanitizacao com strip ANSI/C0 e redacao de segredos",
+      "description": "Implementar sanitizacao com strip ANSI/C0 e redacao de segredos",
+      "status": "done",
+      "depends_on": [
+        "ECLOCK_C-031"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-09-17T19:20:48Z",
+      "verification": {
+        "checks": [
+          "funcoes sanitize_strip_control_chars e sanitize_redact_secrets implementadas e integradas"
+        ]
+      },
+      "completed_at": "2026-09-17T19:20:57Z"
+    },
+    {
+      "task_id": "ECLOCK_C-040",
+      "task_kind": "impl",
+      "title": "Implementar layout responsivo 2:1:1 para ESAA e colorizacao de status",
+      "description": "Implementar layout responsivo 2:1:1 para ESAA e colorizacao de status",
+      "status": "done",
+      "depends_on": [
+        "ECLOCK_C-032"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-09-17T19:21:03Z",
+      "verification": {
+        "checks": [
+          "include/app.h e src/app.c implementados com layout responsivo 2:1:1 para ESAA e estilizacao de status"
+        ]
+      },
+      "completed_at": "2026-09-17T19:21:59Z"
+    },
+    {
+      "task_id": "ECLOCK_C-041",
+      "task_kind": "impl",
+      "title": "Portar e integrar scripts operacionais com testes pytest",
+      "description": "Portar e integrar scripts operacionais com testes pytest",
+      "status": "done",
+      "depends_on": [
+        "ECLOCK_C-040"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-09-17T19:22:03Z",
+      "verification": {
+        "checks": [
+          "scripts operacionais copiados e configurados com permissao de execucao",
+          "9 testes pytest validados com sucesso em scripts/"
+        ]
+      },
+      "completed_at": "2026-09-17T19:22:26Z"
+    },
+    {
+      "task_id": "ECLOCK_C-050",
+      "task_kind": "impl",
+      "title": "Implementar suite de testes unitarios automatizados em C",
+      "description": "Implementar suite de testes unitarios automatizados em C",
+      "status": "done",
+      "depends_on": [
+        "ECLOCK_C-041"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-09-17T19:22:30Z",
+      "verification": {
+        "checks": [
+          "suite de testes em C implementada em tests/ com 12 testes unitarios automatizados",
+          "make test e make all executados com sucesso total e zero falhas"
+        ]
+      },
+      "completed_at": "2026-09-17T19:25:14Z"
+    },
+    {
+      "task_id": "ECLOCK_C-060",
+      "task_kind": "qa",
+      "title": "Validar conformidade geral, auditoria ASan, build limpo e documentacao",
+      "description": "Validar conformidade geral, auditoria ASan, build limpo e documentacao",
+      "status": "done",
+      "depends_on": [
+        "ECLOCK_C-050"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-qa",
+      "started_at": "2026-09-17T19:25:19Z",
+      "verification": {
+        "checks": [
+          "compilacao limpa com zero warnings em make all",
+          "12 testes unitarios em C validados com ASan sem memory leaks",
+          "documentacao README.md e relatorio de QA docs/qa/ECLOCK_C-060.md concluidos"
+        ]
+      },
+      "completed_at": "2026-09-17T19:26:09Z"
+    }
+  ],
+  "indexes": {
+    "by_status": {
+      "done": 13
+    },
+    "by_kind": {
+      "impl": 11,
+      "qa": 1,
+      "spec": 1
+    }
+  }
+}

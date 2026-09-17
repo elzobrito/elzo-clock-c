@@ -1,0 +1,13 @@
+# Build outputs
+obj/
+bin/
+
+# Python cache
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# System and editor
+.DS_Store
+*.swp
+*.core

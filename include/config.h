@@ -1,0 +1,61 @@
+#ifndef ECLOCK_CONFIG_H
+#define ECLOCK_CONFIG_H
+
+#include <stdbool.h>
+#include <stdint.h>
+#include <stddef.h>
+
+#define ECLOCK_MAX_WIDGET_ARGV 16
+#define ECLOCK_MAX_WIDGETS     16
+#define ECLOCK_MAX_ALLOWLIST   32
+
+typedef struct {
+    bool show_date;
+    bool show_seconds;
+    int size;
+    char color[32];
+    char language[16];
+} ClockConfig;
+
+typedef struct {
+    bool allow_shell_command;
+    char allowlist[ECLOCK_MAX_ALLOWLIST][64];
+    int allowlist_count;
+    bool redact_widget_output;
+    bool privacy_mode;
+} SecurityConfig;
+
+typedef struct {
+    char title[64];
+    char *argv[ECLOCK_MAX_WIDGET_ARGV];
+    int argc;
+    char *command;
+    uint64_t refresh_secs;
+    uint64_t timeout_secs;
+} WidgetConfig;
+
+typedef struct {
+    ClockConfig clock;
+    SecurityConfig security;
+    WidgetConfig widgets[ECLOCK_MAX_WIDGETS];
+    int widget_count;
+    char config_path[512];
+} Config;
+
+typedef struct {
+    char esaa_root[512];
+    bool has_esaa_root;
+    bool show_help;
+} CliOptions;
+
+void config_default(Config *cfg);
+int config_get_path(char *out_path, size_t max_len);
+int config_create_default_file(const char *path);
+int config_load(Config *cfg, const char *custom_path);
+void config_free(Config *cfg);
+
+int cli_parse(int argc, char **argv, CliOptions *opts, char *err_msg, size_t err_len);
+int cli_apply_esaa_root(Config *cfg, const char *root_path, char *err_msg, size_t err_len);
+const char *cli_usage(void);
+
+#endif /* ECLOCK_CONFIG_H */

@@ -1,0 +1,14 @@
+{
+  "meta": {
+    "schema_version": "0.4.1",
+    "esaa_version": "0.4.x",
+    "generated_by": "esaa.project",
+    "source_event_store": ".roadmap/activity.jsonl",
+    "last_event_seq": 161,
+    "updated_at": "2026-09-17T19:26:09Z"
+  },
+  "issues": [],
+  "indexes": {
+    "open_by_baseline": {}
+  }
+}
