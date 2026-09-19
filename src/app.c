@@ -418,7 +418,11 @@ static void draw_footer(const App *app, int row, int cols) {
     if (app->prompt_active) {
         terminal_set_fg(t->accent_b);
         terminal_set_bold(true);
-        terminal_write(" Caminho ESAA: ");
+        if (strcmp(app->prompt_target, "conversation") == 0) {
+            terminal_write(" Caminho Conversas: ");
+        } else {
+            terminal_write(" Caminho ESAA: ");
+        }
         terminal_reset_style();
 
         terminal_set_fg(t->clock);
@@ -472,7 +476,12 @@ static void draw_footer(const App *app, int row, int cols) {
     terminal_set_fg(t->footer_key);
     terminal_write("p");
     terminal_set_fg(t->footer);
-    terminal_write(" workspace  ");
+    terminal_write(" esaa  ");
+
+    terminal_set_fg(t->footer_key);
+    terminal_write("c");
+    terminal_set_fg(t->footer);
+    terminal_write(" conv  ");
 
     terminal_set_fg(t->footer_key);
     terminal_write("+/-");
@@ -497,6 +506,7 @@ static void draw_footer(const App *app, int row, int cols) {
 void app_prompt_start(App *app) {
     if (!app) return;
     app->prompt_active = true;
+    snprintf(app->prompt_target, sizeof(app->prompt_target), "esaa");
     app->prompt_input[0] = '\0';
     app->prompt_cursor = 0;
     app->prompt_status[0] = '\0';
@@ -517,6 +527,30 @@ void app_prompt_start(App *app) {
     }
 }
 
+void app_prompt_start_conversation(App *app) {
+    if (!app) return;
+    app->prompt_active = true;
+    snprintf(app->prompt_target, sizeof(app->prompt_target), "conversation");
+    app->prompt_input[0] = '\0';
+    app->prompt_cursor = 0;
+    app->prompt_status[0] = '\0';
+    app->prompt_status_is_error = false;
+    app->prompt_status_time = 0;
+
+    for (int i = 0; i < app->widget_count; i++) {
+        WidgetRuntime *w = &app->widgets[i];
+        if (w->argc > 1 && w->argv[0]) {
+            const char *base = strrchr(w->argv[0], '/');
+            base = base ? base + 1 : w->argv[0];
+            if (strcmp(base, "eclock-topics") == 0 && w->argv[1]) {
+                snprintf(app->prompt_input, sizeof(app->prompt_input), "%s", w->argv[1]);
+                app->prompt_cursor = (int)strlen(app->prompt_input);
+                break;
+            }
+        }
+    }
+}
+
 bool app_prompt_handle_key(App *app, int key) {
     if (!app || !app->prompt_active) return false;
 
@@ -529,6 +563,84 @@ bool app_prompt_handle_key(App *app, int key) {
     if (key == '\n' || key == '\r') {
         char canonical[1024];
         char err[256];
+        bool is_conv = (strcmp(app->prompt_target, "conversation") == 0);
+
+        if (is_conv) {
+            if (resolve_conversation_path(app->prompt_input, canonical, sizeof(canonical), err, sizeof(err)) != 0) {
+                snprintf(app->prompt_status, sizeof(app->prompt_status), "Erro: %.240s", err);
+                app->prompt_status_is_error = true;
+                app->prompt_status_time = time(NULL);
+                return true;
+            }
+
+            bool found = false;
+            for (int i = 0; i < app->widget_count; i++) {
+                WidgetRuntime *w = &app->widgets[i];
+                if (w->argc > 0 && w->argv[0]) {
+                    const char *base = strrchr(w->argv[0], '/');
+                    base = base ? base + 1 : w->argv[0];
+                    if (strcmp(base, "eclock-topics") == 0) {
+                        for (int k = 1; k < w->argc; k++) {
+                            free(w->argv[k]);
+                            w->argv[k] = NULL;
+                        }
+                        if (canonical[0] != '\0') {
+                            w->argv[1] = strdup(canonical);
+                            w->argc = 2;
+                        } else {
+                            w->argc = 1;
+                        }
+                        free(w->command);
+                        w->command = NULL;
+                        found = true;
+                        break;
+                    }
+                }
+            }
+
+            for (int i = 0; i < app->config.widget_count; i++) {
+                WidgetConfig *wc = &app->config.widgets[i];
+                if (wc->argc > 0 && wc->argv[0]) {
+                    const char *base = strrchr(wc->argv[0], '/');
+                    base = base ? base + 1 : wc->argv[0];
+                    if (strcmp(base, "eclock-topics") == 0) {
+                        for (int k = 1; k < wc->argc; k++) {
+                            free(wc->argv[k]);
+                            wc->argv[k] = NULL;
+                        }
+                        if (canonical[0] != '\0') {
+                            wc->argv[1] = strdup(canonical);
+                            wc->argc = 2;
+                        } else {
+                            wc->argc = 1;
+                        }
+                        free(wc->command);
+                        wc->command = NULL;
+                        break;
+                    }
+                }
+            }
+
+            if (found) {
+                app_refresh_widgets(app, true);
+            }
+
+            if (config_save_conversation_path(app->config.config_path, canonical[0] != '\0' ? canonical : NULL) != 0) {
+                snprintf(app->prompt_status, sizeof(app->prompt_status), "Salvo em memória; falha ao salvar config");
+                app->prompt_status_is_error = true;
+            } else {
+                if (canonical[0] != '\0') {
+                    snprintf(app->prompt_status, sizeof(app->prompt_status), "Conversas salvas: %.950s", canonical);
+                } else {
+                    snprintf(app->prompt_status, sizeof(app->prompt_status), "Conversas: resetado para padrão (~/.conversation-esaa)");
+                }
+                app->prompt_status_is_error = false;
+            }
+            app->prompt_status_time = time(NULL);
+            app->prompt_active = false;
+            return true;
+        }
+
         if (resolve_esaa_path(app->prompt_input, canonical, sizeof(canonical), err, sizeof(err)) != 0) {
             snprintf(app->prompt_status, sizeof(app->prompt_status), "Erro: %.240s", err);
             app->prompt_status_is_error = true;

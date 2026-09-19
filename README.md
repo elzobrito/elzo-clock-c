@@ -44,14 +44,16 @@ cp bin/eclock ~/.local/bin/
 eclock
 ```
 
-### Selecionar Workspace ESAA via CLI
+### Selecionar Workspaces via CLI
 
 ```bash
 eclock --path /home/elzobrito
-eclock --path /home/elzobrito/desenvolvimento/elzo-clock-c
+eclock --conv-path /home/elzobrito/desenvolvimento/conversation-esaa
+eclock --path /home/elzobrito/desenvolvimento/elzo-clock-c --conv-path /home/elzobrito/desenvolvimento/conversation-esaa
 ```
 
-A opção `--path` valida a presença do diretório `.roadmap/`, canonicaliza o caminho e sobrescreve o alvo do widget `eclock-esaa` em memória nesta execução sem alterar o arquivo em disco.
+- `--path`: valida a presença de `.roadmap/` e direciona o widget `eclock-esaa` em memória para o workspace especificado.
+- `--conv-path`: valida a presença de `.conversation-esaa/` (ou `topics.json`) e direciona o widget `eclock-topics` em memória para o workspace especificado.
 
 ## Atalhos de Teclado
 
@@ -61,6 +63,8 @@ A opção `--path` valida a presença do diretório `.roadmap/`, canonicaliza o 
 | `r` | Forçar atualização imediata de todos os widgets |
 | `s` | Alternar exibição de segundos |
 | `d` | Alternar exibição da linha de data |
+| `p` | Configurar interativamente o caminho do workspace ESAA (`eclock-esaa`) |
+| `c` | Configurar interativamente o caminho do Conversation ESAA (`eclock-topics`) ou resetar para o padrão |
 | `+` / `=` | Aumentar tamanho dos dígitos (escala 1 a 3) |
 | `-` | Diminuir tamanho dos dígitos |
 

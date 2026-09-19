@@ -405,11 +405,89 @@ int resolve_esaa_path(const char *input, char *out_canonical, size_t max_len, ch
     return 0;
 }
 
+int resolve_conversation_path(const char *input, char *out_canonical, size_t max_len, char *err_msg, size_t err_len) {
+    if (!input || input[0] == '\0' || strcmp(input, "default") == 0) {
+        if (out_canonical && max_len > 0) {
+            out_canonical[0] = '\0';
+        }
+        return 0;
+    }
+
+    char expanded[1024];
+    if (input[0] == '~' && (input[1] == '/' || input[1] == '\0')) {
+        const char *home = getenv("HOME");
+        if (!home || home[0] == '\0') {
+            if (err_msg && err_len > 0) snprintf(err_msg, err_len, "variável HOME não definida para expansão de ~");
+            return -1;
+        }
+        snprintf(expanded, sizeof(expanded), "%s%s", home, input + 1);
+    } else {
+        snprintf(expanded, sizeof(expanded), "%s", input);
+    }
+
+    char *canonical = realpath(expanded, NULL);
+    if (!canonical) {
+        if (err_msg && err_len > 0) {
+            snprintf(err_msg, err_len, "não foi possível acessar %s: %s", expanded, strerror(errno));
+        }
+        return -1;
+    }
+
+    struct stat st;
+    if (stat(canonical, &st) != 0 || !S_ISDIR(st.st_mode)) {
+        if (err_msg && err_len > 0) {
+            snprintf(err_msg, err_len, "%s não é um diretório válido", canonical);
+        }
+        free(canonical);
+        return -1;
+    }
+
+    /* Valid if canonical itself ends with .conversation-esaa, or contains .conversation-esaa dir or topics.json */
+    bool is_valid = false;
+    size_t clen = strlen(canonical);
+    if (clen >= 18 && strcmp(canonical + clen - 18, ".conversation-esaa") == 0) {
+        is_valid = true;
+    }
+
+    if (!is_valid) {
+        char check_dir[1024];
+        snprintf(check_dir, sizeof(check_dir), "%s/.conversation-esaa", canonical);
+        struct stat st_check;
+        if (stat(check_dir, &st_check) == 0 && S_ISDIR(st_check.st_mode)) {
+            is_valid = true;
+        }
+    }
+
+    if (!is_valid) {
+        char check_file[1024];
+        snprintf(check_file, sizeof(check_file), "%s/topics.json", canonical);
+        struct stat st_check;
+        if (stat(check_file, &st_check) == 0 && S_ISREG(st_check.st_mode)) {
+            is_valid = true;
+        }
+    }
+
+    if (!is_valid) {
+        if (err_msg && err_len > 0) {
+            snprintf(err_msg, err_len, "%s não é um workspace de conversas: .conversation-esaa/ ou topics.json não encontrado", canonical);
+        }
+        free(canonical);
+        return -1;
+    }
+
+    if (out_canonical && max_len > 0) {
+        snprintf(out_canonical, max_len, "%s", canonical);
+    }
+    free(canonical);
+    return 0;
+}
+
 const char *cli_usage(void) {
-    return "Uso: eclock [--path <workspace-esaa>]\n\n"
+    return "Uso: eclock [--path <workspace-esaa>] [--conv-path <workspace-conversas>]\n\n"
            "Opções:\n"
-           "  --path <diretório>  usa esse workspace no widget ESAA nesta execução\n"
-           "  -h, --help          mostra esta ajuda";
+           "  --path <diretório>       usa esse workspace no widget ESAA nesta execução\n"
+           "  --conv-path <diretório>  usa esse workspace no widget Conversas nesta execução\n"
+           "  -h, --help               mostra esta ajuda";
 }
 
 int cli_parse(int argc, char **argv, CliOptions *opts, char *err_msg, size_t err_len) {
@@ -434,6 +512,20 @@ int cli_parse(int argc, char **argv, CliOptions *opts, char *err_msg, size_t err
                 return -1;
             }
             opts->has_esaa_root = true;
+        } else if (strcmp(arg, "--conv-path") == 0) {
+            if (i + 1 >= argc) {
+                if (err_msg && err_len > 0) snprintf(err_msg, err_len, "--conv-path exige um diretório");
+                return -1;
+            }
+            if (opts->has_conv_root) {
+                if (err_msg && err_len > 0) snprintf(err_msg, err_len, "--conv-path foi informado mais de uma vez");
+                return -1;
+            }
+            const char *val = argv[++i];
+            if (resolve_conversation_path(val, opts->conv_root, sizeof(opts->conv_root), err_msg, err_len) != 0) {
+                return -1;
+            }
+            opts->has_conv_root = true;
         } else {
             if (err_msg && err_len > 0) snprintf(err_msg, err_len, "argumento desconhecido: %s", arg);
             return -1;
@@ -466,6 +558,38 @@ int cli_apply_esaa_root(Config *cfg, const char *root_path, char *err_msg, size_
 
     if (err_msg && err_len > 0) {
         snprintf(err_msg, err_len, "widget eclock-esaa não encontrado na configuração");
+    }
+    return -1;
+}
+
+int cli_apply_conv_root(Config *cfg, const char *root_path, char *err_msg, size_t err_len) {
+    if (!cfg) return -1;
+
+    for (int i = 0; i < cfg->widget_count; i++) {
+        WidgetConfig *w = &cfg->widgets[i];
+        if (w->argc > 0 && w->argv[0]) {
+            const char *base = strrchr(w->argv[0], '/');
+            base = base ? base + 1 : w->argv[0];
+            if (strcmp(base, "eclock-topics") == 0) {
+                for (int k = 1; k < w->argc; k++) {
+                    free(w->argv[k]);
+                    w->argv[k] = NULL;
+                }
+                if (root_path && root_path[0] != '\0') {
+                    w->argv[1] = strdup(root_path);
+                    w->argc = 2;
+                } else {
+                    w->argc = 1;
+                }
+                free(w->command);
+                w->command = NULL;
+                return 0;
+            }
+        }
+    }
+
+    if (err_msg && err_len > 0) {
+        snprintf(err_msg, err_len, "widget eclock-topics não encontrado na configuração");
     }
     return -1;
 }
@@ -616,4 +740,152 @@ int config_save_esaa_path(const char *config_path, const char *new_path) {
 
     return 0;
 }
+
+int config_save_conversation_path(const char *config_path, const char *new_path) {
+    char target_path[512];
+    if (config_path && config_path[0] != '\0') {
+        safe_strncpy(target_path, config_path, sizeof(target_path));
+    } else {
+        if (config_get_path(target_path, sizeof(target_path)) != 0) {
+            return -1;
+        }
+    }
+
+    if (access(target_path, F_OK) != 0) {
+        if (config_create_default_file(target_path) != 0) {
+            return -1;
+        }
+    }
+
+    FILE *fp = fopen(target_path, "r");
+    if (!fp) {
+        return -1;
+    }
+
+    char **lines = NULL;
+    int line_count = 0;
+    int line_cap = 0;
+
+    char *line_buf = NULL;
+    size_t line_len = 0;
+    ssize_t nread;
+    while ((nread = getline(&line_buf, &line_len, fp)) != -1) {
+        if (line_count + 1 >= line_cap) {
+            line_cap = line_cap == 0 ? 64 : line_cap * 2;
+            char **new_lines = realloc(lines, sizeof(char *) * line_cap);
+            if (!new_lines) {
+                free(line_buf);
+                fclose(fp);
+                for (int i = 0; i < line_count; i++) free(lines[i]);
+                free(lines);
+                return -1;
+            }
+            lines = new_lines;
+        }
+        lines[line_count++] = strdup(line_buf);
+    }
+    free(line_buf);
+    fclose(fp);
+
+    char new_cmd_line[1024];
+    if (new_path && new_path[0] != '\0') {
+        char escaped[512];
+        escape_toml_string(new_path, escaped, sizeof(escaped));
+        snprintf(new_cmd_line, sizeof(new_cmd_line), "command_argv = [\"eclock-topics\", \"%s\"]\n", escaped);
+    } else {
+        snprintf(new_cmd_line, sizeof(new_cmd_line), "command_argv = [\"eclock-topics\"]\n");
+    }
+
+    /* Locate Conversas/eclock-topics widget block */
+    int conv_start = -1;
+    int conv_end = -1;
+    for (int i = 0; i < line_count; i++) {
+        const char *trimmed = lines[i];
+        while (*trimmed == ' ' || *trimmed == '\t') trimmed++;
+        if (strncmp(trimmed, "[[widgets]]", 11) == 0) {
+            int block_start = i;
+            int block_end = line_count;
+            bool is_conv = false;
+            for (int j = block_start + 1; j < line_count; j++) {
+                const char *jt = lines[j];
+                while (*jt == ' ' || *jt == '\t') jt++;
+                if (jt[0] == '[') {
+                    block_end = j;
+                    break;
+                }
+                if (strstr(lines[j], "\"Conversas\"") || strstr(lines[j], "'Conversas'") ||
+                    strstr(lines[j], "\"eclock-topics\"") || strstr(lines[j], "'eclock-topics'")) {
+                    is_conv = true;
+                }
+            }
+            if (is_conv) {
+                conv_start = block_start;
+                conv_end = block_end;
+                break;
+            }
+        }
+    }
+
+    char tmp_path[600];
+    snprintf(tmp_path, sizeof(tmp_path), "%s.tmp.%d", target_path, (int)getpid());
+    int out_fd = open(tmp_path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    if (out_fd < 0) {
+        for (int i = 0; i < line_count; i++) free(lines[i]);
+        free(lines);
+        return -1;
+    }
+    FILE *out = fdopen(out_fd, "w");
+    if (!out) {
+        close(out_fd);
+        unlink(tmp_path);
+        for (int i = 0; i < line_count; i++) free(lines[i]);
+        free(lines);
+        return -1;
+    }
+
+    if (conv_start >= 0) {
+        bool replaced = false;
+        for (int i = 0; i < line_count; i++) {
+            if (i >= conv_start && i < conv_end) {
+                const char *trimmed = lines[i];
+                while (*trimmed == ' ' || *trimmed == '\t') trimmed++;
+                if (strncmp(trimmed, "command_argv", 12) == 0 || strncmp(trimmed, "command", 7) == 0) {
+                    if (!replaced) {
+                        fputs(new_cmd_line, out);
+                        replaced = true;
+                    }
+                    continue;
+                }
+            }
+            fputs(lines[i], out);
+            if (i == conv_end - 1 && !replaced) {
+                fputs(new_cmd_line, out);
+                replaced = true;
+            }
+        }
+    } else {
+        for (int i = 0; i < line_count; i++) {
+            fputs(lines[i], out);
+        }
+        fputs("\n[[widgets]]\n", out);
+        fputs("title = \"Conversas\"\n", out);
+        fputs(new_cmd_line, out);
+        fputs("refresh_secs = 10\n", out);
+        fputs("timeout_secs = 10\n", out);
+    }
+
+    fclose(out);
+    chmod(tmp_path, 0600);
+
+    for (int i = 0; i < line_count; i++) free(lines[i]);
+    free(lines);
+
+    if (rename(tmp_path, target_path) != 0) {
+        unlink(tmp_path);
+        return -1;
+    }
+
+    return 0;
+}
+
 

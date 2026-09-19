@@ -7,11 +7,11 @@
     "run": {
       "run_id": "RUN-0001",
       "status": "success",
-      "last_event_seq": 189,
-      "projection_hash_sha256": "6cf15f8886d4ba72dd031be79f233f62ac51923dac53943e5c480cb212dc9994",
+      "last_event_seq": 213,
+      "projection_hash_sha256": "24bed26e7df3ff31adc1177e80fe0e51b2de5c07c0b7296bc91cf3912ec8134f",
       "verify_status": "ok"
     },
-    "updated_at": "2026-09-17T19:43:36Z"
+    "updated_at": "2026-09-19T01:04:37Z"
   },
   "project": {
     "name": "esaa-core",
@@ -412,15 +412,68 @@
         ]
       },
       "completed_at": "2026-09-17T19:43:36Z"
+    },
+    {
+      "task_id": "ECLOCK_C-080",
+      "task_kind": "impl",
+      "title": "Implementar CRUD do caminho do conversation-esaa (resolucao, persistencia atomica, CLI e atalho 'c')",
+      "description": "Adicionar funcoes resolve_conversation_path e config_save_conversation_path, opcao de CLI --conv-path e atalho interativo 'c' no TUI para CRUD do caminho do widget Conversas",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-impl",
+      "started_at": "2026-09-19T00:59:57Z",
+      "verification": {
+        "checks": [
+          "implementadas funcoes resolve_conversation_path e config_save_conversation_path com gravacao atomica e permissao 0600 em src/config.c",
+          "adicionada flag de linha de comando --conv-path e atalho interativo 'c' na TUI com feedback de status e suporte a reset/delete",
+          "adicionada suite de testes unitarios em tests/test_config.c com 100% de aprovacao em make test"
+        ]
+      },
+      "completed_at": "2026-09-19T01:04:19Z"
+    },
+    {
+      "task_id": "ECLOCK_C-081",
+      "task_kind": "qa",
+      "title": "Validar testes unitarios, auditoria ASan e documentacao do CRUD do conversation-esaa",
+      "description": "Adicionar testes unitarios em tests/test_config.c cobrindo resolve_conversation_path, config_save_conversation_path, CLI --conv-path e prompt interativo 'c', executar ASan e atualizar documentacao",
+      "status": "done",
+      "depends_on": [
+        "ECLOCK_C-080"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "assigned_to": "agent-qa",
+      "started_at": "2026-09-19T01:04:28Z",
+      "verification": {
+        "checks": [
+          "suite de testes unitarios em C executada: 19 testes passaram, 0 falhas",
+          "auditoria de memoria AddressSanitizer (make test ASAN=1) limpa sem leaks ou UB",
+          "suite pytest dos scripts python executada com 9 testes aprovados",
+          "documentacao em README.md atualizada com --conv-path e atalho 'c'"
+        ]
+      },
+      "completed_at": "2026-09-19T01:04:37Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 15
+      "done": 17
     },
     "by_kind": {
-      "impl": 13,
-      "qa": 1,
+      "impl": 14,
+      "qa": 2,
       "spec": 1
     }
   }

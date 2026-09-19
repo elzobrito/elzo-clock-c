@@ -45,6 +45,8 @@ typedef struct {
 typedef struct {
     char esaa_root[512];
     bool has_esaa_root;
+    char conv_root[512];
+    bool has_conv_root;
     bool show_help;
 } CliOptions;
 
@@ -56,9 +58,13 @@ void config_free(Config *cfg);
 
 int cli_parse(int argc, char **argv, CliOptions *opts, char *err_msg, size_t err_len);
 int cli_apply_esaa_root(Config *cfg, const char *root_path, char *err_msg, size_t err_len);
+int cli_apply_conv_root(Config *cfg, const char *root_path, char *err_msg, size_t err_len);
 const char *cli_usage(void);
 
 int resolve_esaa_path(const char *input, char *out_canonical, size_t max_len, char *err_msg, size_t err_len);
 int config_save_esaa_path(const char *config_path, const char *new_path);
+
+int resolve_conversation_path(const char *input, char *out_canonical, size_t max_len, char *err_msg, size_t err_len);
+int config_save_conversation_path(const char *config_path, const char *new_path);
 
 #endif /* ECLOCK_CONFIG_H */

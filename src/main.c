@@ -33,6 +33,14 @@ int main(int argc, char **argv) {
         }
     }
 
+    if (opts.has_conv_root) {
+        if (cli_apply_conv_root(&cfg, opts.conv_root, err_msg, sizeof(err_msg)) != 0) {
+            fprintf(stderr, "eclock: %s\n", err_msg);
+            config_free(&cfg);
+            return 2;
+        }
+    }
+
     if (terminal_init() != 0) {
         fprintf(stderr, "eclock: erro ao inicializar terminal (requer uma TTY interativa)\n");
         config_free(&cfg);
@@ -83,6 +91,10 @@ int main(int argc, char **argv) {
                     break;
                 case 'p':
                     app_prompt_start(&app);
+                    needs_redraw = true;
+                    break;
+                case 'c':
+                    app_prompt_start_conversation(&app);
                     needs_redraw = true;
                     break;
                 case 'r':

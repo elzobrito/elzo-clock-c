@@ -17,8 +17,9 @@ typedef struct {
     char language[16];
     bool privacy_mode;
 
-    /* Interactive prompt for ESAA path */
+    /* Interactive prompt for ESAA or Conversation path */
     bool prompt_active;
+    char prompt_target[32];
     char prompt_input[512];
     int prompt_cursor;
     char prompt_status[1024];
@@ -37,6 +38,7 @@ bool app_tick(App *app);
 void app_draw(App *app, bool full_clear);
 
 void app_prompt_start(App *app);
+void app_prompt_start_conversation(App *app);
 bool app_prompt_handle_key(App *app, int key);
 
 void app_calculate_widget_widths(int total_width, int widget_count,

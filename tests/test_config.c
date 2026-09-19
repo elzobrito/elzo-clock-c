@@ -189,3 +189,185 @@ void test_app_prompt_interaction(void) {
     config_free(&cfg);
     unlink(test_cfg);
 }
+
+void test_resolve_conversation_path(void) {
+    char out[1024];
+    char err[256];
+
+    /* NULL, empty, or 'default' means reset/clear to default */
+    int r0 = resolve_conversation_path(NULL, out, sizeof(out), err, sizeof(err));
+    TEST_ASSERT(r0 == 0, "resolve_conversation_path NULL must succeed (reset)");
+    TEST_ASSERT_STR_EQ(out, "", "out must be empty on NULL");
+
+    int r1 = resolve_conversation_path("", out, sizeof(out), err, sizeof(err));
+    TEST_ASSERT(r1 == 0, "resolve_conversation_path empty must succeed (reset)");
+    TEST_ASSERT_STR_EQ(out, "", "out must be empty on empty string");
+
+    int r1b = resolve_conversation_path("default", out, sizeof(out), err, sizeof(err));
+    TEST_ASSERT(r1b == 0, "resolve_conversation_path 'default' must succeed (reset)");
+    TEST_ASSERT_STR_EQ(out, "", "out must be empty on 'default'");
+
+    int r2 = resolve_conversation_path("/path/that/does/not/exist_12345", out, sizeof(out), err, sizeof(err));
+    TEST_ASSERT(r2 != 0, "resolve_conversation_path non-existent must fail");
+
+    int r3 = resolve_conversation_path("/tmp", out, sizeof(out), err, sizeof(err));
+    TEST_ASSERT(r3 != 0, "resolve_conversation_path /tmp without .conversation-esaa must fail");
+
+    const char *valid_root = "/home/elzobrito/desenvolvimento/conversation-esaa";
+    int r4 = resolve_conversation_path(valid_root, out, sizeof(out), err, sizeof(err));
+    TEST_ASSERT(r4 == 0, "resolve_conversation_path valid workspace must succeed");
+    TEST_ASSERT(strstr(out, "conversation-esaa") != NULL, "out must contain canonical path");
+
+    const char *valid_dot = "/home/elzobrito/desenvolvimento/conversation-esaa/.conversation-esaa";
+    int r5 = resolve_conversation_path(valid_dot, out, sizeof(out), err, sizeof(err));
+    TEST_ASSERT(r5 == 0, "resolve_conversation_path direct .conversation-esaa path must succeed");
+}
+
+void test_config_save_conversation_path(void) {
+    char test_cfg[] = "/tmp/elzo_test_conv_cfg.toml";
+    unlink(test_cfg);
+
+    int ret = config_create_default_file(test_cfg);
+    TEST_ASSERT(ret == 0, "create default file must succeed");
+
+    const char *new_ws = "/home/elzobrito/desenvolvimento/conversation-esaa";
+    int r_save = config_save_conversation_path(test_cfg, new_ws);
+    TEST_ASSERT(r_save == 0, "config_save_conversation_path must succeed");
+
+    struct stat st;
+    stat(test_cfg, &st);
+    TEST_ASSERT((st.st_mode & 0777) == 0600, "file mode must remain 0600");
+
+    Config cfg;
+    int r_load = config_load(&cfg, test_cfg);
+    TEST_ASSERT(r_load == 0, "config_load must succeed on modified file");
+
+    /* Find Conversas widget */
+    int conv_idx = -1;
+    for (int i = 0; i < cfg.widget_count; i++) {
+        if (strcmp(cfg.widgets[i].title, "Conversas") == 0) {
+            conv_idx = i;
+            break;
+        }
+    }
+    TEST_ASSERT(conv_idx >= 0, "Conversas widget must be found");
+    TEST_ASSERT_INT_EQ(cfg.widgets[conv_idx].argc, 2, "Conversas widget argc must be 2");
+    TEST_ASSERT_STR_EQ(cfg.widgets[conv_idx].argv[0], "eclock-topics", "argv[0] must be eclock-topics");
+    TEST_ASSERT_STR_EQ(cfg.widgets[conv_idx].argv[1], new_ws, "argv[1] must match new path");
+    config_free(&cfg);
+
+    /* Test Delete / Reset by saving NULL */
+    r_save = config_save_conversation_path(test_cfg, NULL);
+    TEST_ASSERT(r_save == 0, "config_save_conversation_path reset NULL must succeed");
+
+    r_load = config_load(&cfg, test_cfg);
+    TEST_ASSERT(r_load == 0, "config_load must succeed after reset");
+    TEST_ASSERT_INT_EQ(cfg.widgets[conv_idx].argc, 1, "Conversas widget argc must be 1 after reset");
+    TEST_ASSERT_STR_EQ(cfg.widgets[conv_idx].argv[0], "eclock-topics", "argv[0] still eclock-topics");
+    config_free(&cfg);
+
+    unlink(test_cfg);
+}
+
+void test_cli_options_conv_path(void) {
+    CliOptions opts;
+    char err[256];
+
+    char *argv_valid[] = {"eclock", "--conv-path", "/home/elzobrito/desenvolvimento/conversation-esaa"};
+    int r0 = cli_parse(3, argv_valid, &opts, err, sizeof(err));
+    TEST_ASSERT(r0 == 0, "cli_parse --conv-path must succeed");
+    TEST_ASSERT(opts.has_conv_root, "has_conv_root must be true");
+    TEST_ASSERT(strstr(opts.conv_root, "conversation-esaa") != NULL, "conv_root must contain path");
+
+    char *argv_both[] = {"eclock", "--path", "/home/elzobrito/desenvolvimento/elzo-clock-c",
+                                   "--conv-path", "/home/elzobrito/desenvolvimento/conversation-esaa"};
+    int r1 = cli_parse(5, argv_both, &opts, err, sizeof(err));
+    TEST_ASSERT(r1 == 0, "cli_parse both --path and --conv-path must succeed");
+    TEST_ASSERT(opts.has_esaa_root, "has_esaa_root must be true");
+    TEST_ASSERT(opts.has_conv_root, "has_conv_root must be true");
+
+    char *argv_inv[] = {"eclock", "--conv-path", "/tmp"};
+    int r2 = cli_parse(3, argv_inv, &opts, err, sizeof(err));
+    TEST_ASSERT(r2 != 0, "cli_parse --conv-path /tmp must fail");
+
+    char *argv_missing[] = {"eclock", "--conv-path"};
+    int r3 = cli_parse(2, argv_missing, &opts, err, sizeof(err));
+    TEST_ASSERT(r3 != 0, "cli_parse --conv-path missing arg must fail");
+}
+
+void test_app_prompt_conversation_interaction(void) {
+    char test_cfg[] = "/tmp/elzo_test_prompt_conv_cfg.toml";
+    unlink(test_cfg);
+    config_create_default_file(test_cfg);
+
+    Config cfg;
+    config_load(&cfg, test_cfg);
+
+    App app;
+    app_init(&app, &cfg);
+
+    TEST_ASSERT(!app.prompt_active, "prompt initially inactive");
+
+    /* Start conversation prompt */
+    app_prompt_start_conversation(&app);
+    TEST_ASSERT(app.prompt_active, "prompt active after app_prompt_start_conversation");
+    TEST_ASSERT_STR_EQ(app.prompt_target, "conversation", "prompt_target is conversation");
+
+    /* Cancel with ESC */
+    app_prompt_handle_key(&app, ECLOCK_KEY_ESC);
+    TEST_ASSERT(!app.prompt_active, "prompt canceled after ESC");
+
+    /* Start prompt again and type invalid path */
+    app_prompt_start_conversation(&app);
+    const char *invalid = "/tmp/non_existent_folder_conv";
+    for (size_t i = 0; i < strlen(invalid); i++) {
+        app_prompt_handle_key(&app, invalid[i]);
+    }
+    app_prompt_handle_key(&app, '\n');
+    TEST_ASSERT(app.prompt_active, "prompt still active on error");
+    TEST_ASSERT(app.prompt_status_is_error, "status is error");
+    TEST_ASSERT(strstr(app.prompt_status, "Erro:") != NULL, "status contains error message");
+
+    /* Cancel, restart, and type valid conversation path */
+    app_prompt_handle_key(&app, ECLOCK_KEY_ESC);
+    app_prompt_start_conversation(&app);
+
+    const char *valid = "/home/elzobrito/desenvolvimento/conversation-esaa";
+    for (size_t i = 0; i < strlen(valid); i++) {
+        app_prompt_handle_key(&app, valid[i]);
+    }
+    app_prompt_handle_key(&app, '\n');
+    TEST_ASSERT(!app.prompt_active, "prompt deactivated on success");
+    TEST_ASSERT(!app.prompt_status_is_error, "status is success");
+    TEST_ASSERT(strstr(app.prompt_status, "Conversas salvas") != NULL, "status confirms save");
+
+    /* Check runtime widget was updated */
+    int conv_runtime_idx = -1;
+    for (int i = 0; i < app.widget_count; i++) {
+        const char *base = strrchr(app.widgets[i].argv[0], '/');
+        base = base ? base + 1 : app.widgets[i].argv[0];
+        if (strcmp(base, "eclock-topics") == 0) {
+            conv_runtime_idx = i;
+            break;
+        }
+    }
+    TEST_ASSERT(conv_runtime_idx >= 0, "runtime Conversas widget found");
+    TEST_ASSERT_INT_EQ(app.widgets[conv_runtime_idx].argc, 2, "runtime widget argc is 2");
+    TEST_ASSERT_STR_EQ(app.widgets[conv_runtime_idx].argv[1], valid, "runtime widget argv[1] is valid workspace");
+
+    /* Now test reset (Delete) by starting prompt and clearing input then pressing Enter */
+    app_prompt_start_conversation(&app);
+    while (app.prompt_cursor > 0) {
+        app_prompt_handle_key(&app, 127);
+    }
+    TEST_ASSERT_STR_EQ(app.prompt_input, "", "input buffer is cleared");
+    app_prompt_handle_key(&app, '\n');
+    TEST_ASSERT(!app.prompt_active, "prompt deactivated on reset");
+    TEST_ASSERT(!app.prompt_status_is_error, "status is success on reset");
+    TEST_ASSERT(strstr(app.prompt_status, "resetado para padrão") != NULL, "status confirms reset");
+    TEST_ASSERT_INT_EQ(app.widgets[conv_runtime_idx].argc, 1, "runtime widget reset to argc 1");
+
+    app_free(&app);
+    config_free(&cfg);
+    unlink(test_cfg);
+}
