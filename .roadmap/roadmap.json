@@ -7,11 +7,11 @@
     "run": {
       "run_id": "RUN-0001",
       "status": "success",
-      "last_event_seq": 237,
-      "projection_hash_sha256": "c12c602044e2a355c9e7ffcf24da264f8d218cbd38d4a0282c591dfa9c09aa47",
+      "last_event_seq": 249,
+      "projection_hash_sha256": "75e4ff7aa84e2c8b6892d3fbe1ddc09635f19654caabbd94fd00215efffe4415",
       "verify_status": "ok"
     },
-    "updated_at": "2026-10-01T14:42:32Z"
+    "updated_at": "2026-10-01T14:45:50Z"
   },
   "project": {
     "name": "esaa-core",
@@ -533,14 +533,43 @@
         ]
       },
       "completed_at": "2026-10-01T14:42:32Z"
+    },
+    {
+      "task_id": "ECLOCK_C-084",
+      "task_kind": "impl",
+      "title": "Atualizar binario eclock em ~/.local/bin e desktop entry para show apps",
+      "description": "Copiar o binario compilado bin/eclock para ~/.local/bin/eclock e atualizar base de dados desktop",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "binario ~/.local/bin/eclock atualizado com o binario recem-compilado contendo o hotfix",
+        "update-desktop-database executado para o Show Apps do GNOME"
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-10-01T14:45:21Z",
+      "verification": {
+        "checks": [
+          "binario ~/.local/bin/eclock atualizado com hash identico a bin/eclock (1f77888d445828cd...)",
+          "desktop database atualizada via update-desktop-database"
+        ]
+      },
+      "completed_at": "2026-10-01T14:45:50Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 19
+      "done": 20
     },
     "by_kind": {
-      "impl": 15,
+      "impl": 16,
       "qa": 3,
       "spec": 1
     }
