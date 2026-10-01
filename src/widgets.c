@@ -58,10 +58,19 @@ static void fix_utf8_truncation(char *buf, size_t *len) {
     }
 }
 
-char *widget_execute_command(const WidgetConfig *cfg, const SecurityConfig *sec) {
+static char *widget_execute_command_internal(const WidgetConfig *cfg, const SecurityConfig *sec, WidgetRuntime *w) {
     bool is_argv = (cfg->argc > 0 && cfg->argv[0] != NULL);
     if (!is_argv && (!cfg->command || cfg->command[0] == '\0')) {
         return strdup("erro: nenhum comando configurado no widget\n");
+    }
+
+    if (w) {
+        pthread_mutex_lock(&w->lock);
+        if (w->cancel_requested) {
+            pthread_mutex_unlock(&w->lock);
+            return strdup("cancelado\n");
+        }
+        pthread_mutex_unlock(&w->lock);
     }
 
     if (is_argv) {
@@ -98,6 +107,7 @@ char *widget_execute_command(const WidgetConfig *cfg, const SecurityConfig *sec)
 
     if (pid == 0) {
         /* Child */
+        setpgid(0, 0);
         close(pfd[0]);
         dup2(pfd[1], STDOUT_FILENO);
         dup2(pfd[1], STDERR_FILENO);
@@ -119,11 +129,27 @@ char *widget_execute_command(const WidgetConfig *cfg, const SecurityConfig *sec)
     /* Parent */
     close(pfd[1]);
 
+    if (w) {
+        pthread_mutex_lock(&w->lock);
+        w->child_pid = pid;
+        if (w->cancel_requested) {
+            kill(-pid, SIGKILL);
+            kill(pid, SIGKILL);
+        }
+        pthread_mutex_unlock(&w->lock);
+    }
+
     char *buf = malloc(MAX_WIDGET_OUTPUT_BYTES + 1);
     if (!buf) {
         close(pfd[0]);
+        kill(-pid, SIGKILL);
         kill(pid, SIGKILL);
         waitpid(pid, NULL, 0);
+        if (w) {
+            pthread_mutex_lock(&w->lock);
+            w->child_pid = 0;
+            pthread_mutex_unlock(&w->lock);
+        }
         return strdup("erro: memória insuficiente\n");
     }
 
@@ -147,9 +173,15 @@ char *widget_execute_command(const WidgetConfig *cfg, const SecurityConfig *sec)
 
         if (pret == 0) {
             /* Timeout! */
+            kill(-pid, SIGKILL);
             kill(pid, SIGKILL);
             close(pfd[0]);
             waitpid(pid, NULL, 0);
+            if (w) {
+                pthread_mutex_lock(&w->lock);
+                w->child_pid = 0;
+                pthread_mutex_unlock(&w->lock);
+            }
             free(buf);
             return strdup("erro: timeout de execução do widget excedido\n");
         }
@@ -174,6 +206,12 @@ char *widget_execute_command(const WidgetConfig *cfg, const SecurityConfig *sec)
     int status = 0;
     waitpid(pid, &status, 0);
 
+    if (w) {
+        pthread_mutex_lock(&w->lock);
+        w->child_pid = 0;
+        pthread_mutex_unlock(&w->lock);
+    }
+
     /* Post-processing: secrets redaction and ANSI/C0 strip */
     char *processed = buf;
     if (sec->redact_widget_output) {
@@ -188,9 +226,13 @@ char *widget_execute_command(const WidgetConfig *cfg, const SecurityConfig *sec)
     return cleaned;
 }
 
+char *widget_execute_command(const WidgetConfig *cfg, const SecurityConfig *sec) {
+    return widget_execute_command_internal(cfg, sec, NULL);
+}
+
 static void *widget_worker_thread(void *arg) {
     WorkerArgs *args = (WorkerArgs *)arg;
-    char *result = widget_execute_command(&args->cfg, &args->sec);
+    char *result = widget_execute_command_internal(&args->cfg, &args->sec, args->w);
 
     pthread_mutex_lock(&args->w->lock);
     free(args->w->pending_output);
@@ -223,6 +265,8 @@ void widget_runtime_init(WidgetRuntime *w, const WidgetConfig *cfg) {
     w->output = strdup("carregando…\n");
     w->running_hint[0] = '\0';
     w->is_running = false;
+    w->child_pid = 0;
+    w->cancel_requested = false;
     w->last_run = 0;
     w->has_pending = false;
     w->pending_output = NULL;
@@ -232,6 +276,15 @@ void widget_runtime_init(WidgetRuntime *w, const WidgetConfig *cfg) {
 void widget_runtime_free(WidgetRuntime *w) {
     if (!w) return;
     if (w->is_running) {
+        pthread_mutex_lock(&w->lock);
+        w->cancel_requested = true;
+        pid_t pid = w->child_pid;
+        if (pid > 0) {
+            kill(-pid, SIGKILL);
+            kill(pid, SIGKILL);
+        }
+        pthread_mutex_unlock(&w->lock);
+
         pthread_join(w->worker_thread, NULL);
         w->is_running = false;
     }

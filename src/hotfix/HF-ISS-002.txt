@@ -1,0 +1,28 @@
+Hotfix ISS-002: Tratar sequências de rolagem do mouse e cancelamento imediato de widgets
+
+Problema:
+1. Ao rolar a roda do mouse no terminal (modo alternate screen \033[?1049h), emuladores
+   de terminal (VTE, xterm, Kitty, tmux, etc.) emitem sequências de escape ANSI de setas
+   (\033[A, \033[B, \033OA, \033OB) ou rastreamento SGR (\033[<64;...M).
+   Como terminal_poll_key() lia apenas 1 byte (read(STDIN_FILENO, &c, 1)), o byte inicial
+   \033 (ASCII 27 / ESC) era interpretado como pressionamento da tecla Esc, fechando o app
+   imediatamente e deixando bytes residuais na fila do terminal.
+2. Ao sair do app, widget_runtime_free() invocava pthread_join(w->worker_thread, NULL).
+   Se qualquer widget assíncrono (ex: eclock-gcal com timeout de 25s ou eclock-esaa)
+   estivesse em execução, a thread principal bloqueava aguardando o término natural do
+   processo filho, causando um congelamento/travamento perceptível antes do fechamento.
+
+Solução implementada:
+1. Em src/terminal.c, aprimoramento de terminal_poll_key() para distinguir a tecla Esc
+   avulsa de sequências de escape estendidas. Ao detectar \033, realiza poll com timeout curto
+   (35ms); na ausência de bytes subsequentes, retorna ECLOCK_KEY_ESC. Se houver bytes
+   seguintes, consome a sequência completa (CSI/SS3/mouse SGR/X10) e retorna códigos específicos
+   (ECLOCK_KEY_UP, ECLOCK_KEY_DOWN, ECLOCK_KEY_IGNORE), prevenindo saídas acidentais.
+2. Em src/terminal.c, desligamento explícito de modos de mouse legados (\033[?1000l\033[?1002l\033[?1003l\033[?1006l)
+   em terminal_init() e terminal_restore().
+3. Em src/widgets.c e include/widgets.h, armazenamento do child_pid em WidgetRuntime e
+   criação de grupo de processos próprio (setpgid(0, 0)) no fork. Em widget_runtime_free(),
+   sinaliza cancelamento e emite SIGKILL para o grupo de processos do filho antes do
+   pthread_join, permitindo encerramento instantâneo (< 500ms) sem travar a interface.
+4. Testes automatizados em tests/test_config.c cobrindo a distinção entre sequências de escape
+   e a tecla ESC isolada, além de teste de encerramento rápido de processo filho.

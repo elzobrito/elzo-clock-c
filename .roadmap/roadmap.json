@@ -7,11 +7,11 @@
     "run": {
       "run_id": "RUN-0001",
       "status": "success",
-      "last_event_seq": 213,
-      "projection_hash_sha256": "24bed26e7df3ff31adc1177e80fe0e51b2de5c07c0b7296bc91cf3912ec8134f",
+      "last_event_seq": 237,
+      "projection_hash_sha256": "c12c602044e2a355c9e7ffcf24da264f8d218cbd38d4a0282c591dfa9c09aa47",
       "verify_status": "ok"
     },
-    "updated_at": "2026-09-19T01:04:37Z"
+    "updated_at": "2026-10-01T14:42:32Z"
   },
   "project": {
     "name": "esaa-core",
@@ -465,15 +465,83 @@
         ]
       },
       "completed_at": "2026-09-19T01:04:37Z"
+    },
+    {
+      "task_id": "ECLOCK_C-082",
+      "task_kind": "impl",
+      "title": "Hotfix: Tratar sequencias ANSI de scroll/cursor e finalizar processos filhos de widgets",
+      "description": "Corrigir terminal_poll_key para nao tratar scroll/setas como ESC e finalizar processos filhos de widgets em widget_runtime_free evitando travamento",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "include/**"
+      ],
+      "task_type": "hotfix",
+      "acceptance_criteria": [
+        "terminal_poll_key consome sequencias ANSI completas sem disparar ECLOCK_KEY_ESC",
+        "widget_runtime_free encerra processo filho do widget para join imediato",
+        "suite de testes make test e make test ASAN=1 executam sem falhas"
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-10-01T14:35:32Z",
+      "verification": {
+        "checks": [
+          "terminal_poll_key implementado com deteccao e descarte de sequencias ANSI estendidas sem disparar ESC",
+          "widget_runtime_free finaliza processo filho imediatamente com SIGKILL no process group sem travar a UI",
+          "testes unitarios em tests/test_config.c cobrindo escape sequences e fast cleanup adicionados e passando 21/21",
+          "auditoria AddressSanitizer (make test ASAN=1) limpa sem vazamentos ou erros de memoria"
+        ]
+      },
+      "completed_at": "2026-10-01T14:42:04Z"
+    },
+    {
+      "task_id": "ECLOCK_C-083",
+      "task_kind": "qa",
+      "title": "Validar hotfix de rolagem do mouse e finalizacao de widgets",
+      "description": "Validar testes unitarios em C, execucao com ASan e pytest de scripts",
+      "status": "done",
+      "depends_on": [
+        "ECLOCK_C-082"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "hotfix",
+      "acceptance_criteria": [
+        "testes unitarios em C executam 100% aprovados com make test",
+        "make test ASAN=1 passa sem vazamentos de memoria ou erros"
+      ],
+      "assigned_to": "agent-qa",
+      "started_at": "2026-10-01T14:42:20Z",
+      "verification": {
+        "checks": [
+          "suite de 21 testes unitarios em C executada: 21 passaram, 0 falhas",
+          "auditoria de memoria AddressSanitizer (make test ASAN=1) limpa sem leaks ou UB",
+          "suite pytest de scripts python aprovada com 9 testes",
+          "binario final compilado com make limpo sem warnings"
+        ]
+      },
+      "completed_at": "2026-10-01T14:42:32Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 17
+      "done": 19
     },
     "by_kind": {
-      "impl": 14,
-      "qa": 2,
+      "impl": 15,
+      "qa": 3,
       "spec": 1
     }
   }

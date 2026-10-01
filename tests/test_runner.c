@@ -26,6 +26,8 @@ void test_resolve_conversation_path(void);
 void test_config_save_conversation_path(void);
 void test_cli_options_conv_path(void);
 void test_app_prompt_conversation_interaction(void);
+void test_terminal_escape_sequences_not_esc(void);
+void test_widget_runtime_free_fast_cleanup(void);
 
 /* Declared in test_layout.c */
 void test_esaa_gets_half_width_without_changing_order(void);
@@ -58,6 +60,8 @@ int main(void) {
     RUN_TEST(test_config_save_conversation_path);
     RUN_TEST(test_cli_options_conv_path);
     RUN_TEST(test_app_prompt_conversation_interaction);
+    RUN_TEST(test_terminal_escape_sequences_not_esc);
+    RUN_TEST(test_widget_runtime_free_fast_cleanup);
 
     /* Layout */
     RUN_TEST(test_esaa_gets_half_width_without_changing_order);

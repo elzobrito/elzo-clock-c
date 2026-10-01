@@ -26,8 +26,8 @@ static void sigint_handler(int sig) {
 
 void terminal_restore(void) {
     if (s_is_raw) {
-        /* Show cursor and leave alternate screen */
-        printf("\033[?25h\033[?1049l");
+        /* Show cursor, leave alternate screen, disable mouse reporting */
+        printf("\033[?1000l\033[?1002l\033[?1003l\033[?1006l\033[?25h\033[?1049l");
         fflush(stdout);
         tcsetattr(STDIN_FILENO, TCSAFLUSH, &s_orig_termios);
         s_is_raw = false;
@@ -68,8 +68,8 @@ int terminal_init(void) {
     sigaction(SIGINT, &sa, NULL);
     sigaction(SIGTERM, &sa, NULL);
 
-    /* Enter alternate screen and hide cursor */
-    printf("\033[?1049h\033[?25l");
+    /* Enter alternate screen, hide cursor, disable mouse reporting modes */
+    printf("\033[?1049h\033[?25l\033[?1000l\033[?1002l\033[?1003l\033[?1006l");
     fflush(stdout);
 
     return 0;
@@ -203,6 +203,20 @@ void terminal_clear_resized(void) {
     s_resized = 0;
 }
 
+static int read_next_byte_timeout(int timeout_ms) {
+    struct pollfd pfd;
+    pfd.fd = STDIN_FILENO;
+    pfd.events = POLLIN;
+    pfd.revents = 0;
+    int ret = poll(&pfd, 1, timeout_ms);
+    if (ret > 0 && (pfd.revents & POLLIN)) {
+        unsigned char c = 0;
+        ssize_t n = read(STDIN_FILENO, &c, 1);
+        if (n == 1) return (int)c;
+    }
+    return -1;
+}
+
 int terminal_poll_key(int timeout_ms) {
     if (s_interrupted) {
         return 'q';
@@ -222,6 +236,47 @@ int terminal_poll_key(int timeout_ms) {
         unsigned char c = 0;
         ssize_t n = read(STDIN_FILENO, &c, 1);
         if (n == 1) {
+            if (c == 27) {
+                /* Check if this is an escape sequence or standalone ESC key */
+                int c2 = read_next_byte_timeout(35);
+                if (c2 == -1) {
+                    return ECLOCK_KEY_ESC;
+                }
+
+                if (c2 == '[') {
+                    int c3 = read_next_byte_timeout(35);
+                    if (c3 == -1) {
+                        return ECLOCK_KEY_IGNORE;
+                    }
+
+                    if (c3 == 'A') return ECLOCK_KEY_UP;
+                    if (c3 == 'B') return ECLOCK_KEY_DOWN;
+
+                    if (c3 == 'M') {
+                        /* X10 / normal mouse mode: consume 3 following data bytes */
+                        read_next_byte_timeout(35);
+                        read_next_byte_timeout(35);
+                        read_next_byte_timeout(35);
+                        return ECLOCK_KEY_IGNORE;
+                    }
+
+                    /* Parameterized CSI sequence: e.g. SGR mouse \033[<64;X;YM or \033[5~ */
+                    int cur = c3;
+                    while (cur != -1 && (cur < 0x40 || cur > 0x7E)) {
+                        cur = read_next_byte_timeout(35);
+                    }
+                    return ECLOCK_KEY_IGNORE;
+                } else if (c2 == 'O') {
+                    /* SS3 application keypad / cursor: \033OA, \033OB, etc. */
+                    int c3 = read_next_byte_timeout(35);
+                    if (c3 == 'A') return ECLOCK_KEY_UP;
+                    if (c3 == 'B') return ECLOCK_KEY_DOWN;
+                    return ECLOCK_KEY_IGNORE;
+                } else {
+                    /* Alt + character: already consumed c2 */
+                    return ECLOCK_KEY_IGNORE;
+                }
+            }
             return (int)c;
         }
     } else if (ret < 0 && s_resized) {

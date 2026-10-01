@@ -371,3 +371,86 @@ void test_app_prompt_conversation_interaction(void) {
     config_free(&cfg);
     unlink(test_cfg);
 }
+
+void test_terminal_escape_sequences_not_esc(void) {
+    int saved_stdin = dup(STDIN_FILENO);
+    int pfd[2];
+    TEST_ASSERT(pipe(pfd) == 0, "pipe creation succeeds");
+
+    dup2(pfd[0], STDIN_FILENO);
+    close(pfd[0]);
+
+    /* Test 1: Up arrow sequence \033[A (simulating mouse wheel up) */
+    const char *s1 = "\033[A";
+    ssize_t w1 = write(pfd[1], s1, strlen(s1));
+    (void)w1;
+    int k1 = terminal_poll_key(50);
+    TEST_ASSERT(k1 == ECLOCK_KEY_UP, "scroll up / up arrow must return ECLOCK_KEY_UP");
+    TEST_ASSERT(k1 != ECLOCK_KEY_ESC, "must not return ECLOCK_KEY_ESC");
+
+    /* Test 2: Down arrow sequence \033[B (simulating mouse wheel down) */
+    const char *s2 = "\033[B";
+    ssize_t w2 = write(pfd[1], s2, strlen(s2));
+    (void)w2;
+    int k2 = terminal_poll_key(50);
+    TEST_ASSERT(k2 == ECLOCK_KEY_DOWN, "scroll down / down arrow must return ECLOCK_KEY_DOWN");
+    TEST_ASSERT(k2 != ECLOCK_KEY_ESC, "must not return ECLOCK_KEY_ESC");
+
+    /* Test 3: SGR mouse scroll sequence \033[<64;30;10M */
+    const char *s3 = "\033[<64;30;10M";
+    ssize_t w3 = write(pfd[1], s3, strlen(s3));
+    (void)w3;
+    int k3 = terminal_poll_key(50);
+    TEST_ASSERT(k3 == ECLOCK_KEY_IGNORE, "SGR mouse sequence must return ECLOCK_KEY_IGNORE");
+    TEST_ASSERT(k3 != ECLOCK_KEY_ESC, "must not return ECLOCK_KEY_ESC");
+
+    /* Test 4: Standalone ESC key \033 (no following bytes) */
+    const char *s4 = "\033";
+    ssize_t w4 = write(pfd[1], s4, strlen(s4));
+    (void)w4;
+    int k4 = terminal_poll_key(50);
+    TEST_ASSERT(k4 == ECLOCK_KEY_ESC, "standalone ESC must return ECLOCK_KEY_ESC");
+
+    /* Test 5: Normal key 'q' */
+    const char *s5 = "q";
+    ssize_t w5 = write(pfd[1], s5, strlen(s5));
+    (void)w5;
+    int k5 = terminal_poll_key(50);
+    TEST_ASSERT(k5 == 'q', "normal key 'q' must return 'q'");
+
+    close(pfd[1]);
+    dup2(saved_stdin, STDIN_FILENO);
+    close(saved_stdin);
+}
+
+void test_widget_runtime_free_fast_cleanup(void) {
+    WidgetConfig wcfg;
+    memset(&wcfg, 0, sizeof(wcfg));
+    snprintf(wcfg.title, sizeof(wcfg.title), "test-long");
+    wcfg.argc = 2;
+    wcfg.argv[0] = "sleep";
+    wcfg.argv[1] = "10";
+    wcfg.refresh_secs = 60;
+    wcfg.timeout_secs = 20;
+
+    SecurityConfig sec;
+    memset(&sec, 0, sizeof(sec));
+    sec.allow_shell_command = true;
+
+    WidgetRuntime wr;
+    widget_runtime_init(&wr, &wcfg);
+    widget_runtime_refresh(&wr, &sec);
+
+    /* Allow the worker thread a moment to fork */
+    usleep(50000); /* 50ms */
+    TEST_ASSERT(wr.is_running, "widget worker thread must be running");
+
+    struct timespec t0, t1;
+    clock_gettime(CLOCK_MONOTONIC, &t0);
+    widget_runtime_free(&wr);
+    clock_gettime(CLOCK_MONOTONIC, &t1);
+
+    long elapsed_ms = (t1.tv_sec - t0.tv_sec) * 1000 + (t1.tv_nsec - t0.tv_nsec) / 1000000;
+    TEST_ASSERT(!wr.is_running, "widget must no longer be running after free");
+    TEST_ASSERT(elapsed_ms < 500, "widget_runtime_free must kill child and join immediately (< 500ms)");
+}

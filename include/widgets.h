@@ -5,6 +5,7 @@
 #include <pthread.h>
 #include <time.h>
 #include <stdbool.h>
+#include <sys/types.h>
 
 typedef struct {
     char title[64];
@@ -18,6 +19,9 @@ typedef struct {
     char *output;
     char running_hint[32];
     bool is_running;
+
+    pid_t child_pid;
+    bool cancel_requested;
 
     pthread_t worker_thread;
     pthread_mutex_t lock;

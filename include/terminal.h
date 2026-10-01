@@ -6,6 +6,9 @@
 
 #define ECLOCK_KEY_TIMEOUT (-1)
 #define ECLOCK_KEY_RESIZE  (-2)
+#define ECLOCK_KEY_IGNORE  (-3)
+#define ECLOCK_KEY_UP      (-4)
+#define ECLOCK_KEY_DOWN    (-5)
 #define ECLOCK_KEY_ESC     (27)
 
 int terminal_init(void);

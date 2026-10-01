@@ -77,11 +77,11 @@ int main(int argc, char **argv) {
         if (key == ECLOCK_KEY_RESIZE) {
             needs_redraw = true;
             full_clear = true;
+        } else if (key == ECLOCK_KEY_TIMEOUT || key == ECLOCK_KEY_IGNORE) {
+            /* No key or ignored sequence (e.g. mouse scroll, unmapped escape) */
         } else if (app.prompt_active) {
-            if (key != ECLOCK_KEY_TIMEOUT) {
-                if (app_prompt_handle_key(&app, key)) {
-                    needs_redraw = true;
-                }
+            if (app_prompt_handle_key(&app, key)) {
+                needs_redraw = true;
             }
         } else {
             switch (key) {
