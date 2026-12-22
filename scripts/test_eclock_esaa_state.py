@@ -41,6 +41,21 @@ class StateMachineTests(unittest.TestCase):
         events = [event(1, "claim"), event(2, "complete"), event(3, "review", decision="request_changes")]
         self.assertEqual(state.derive_task(events)[0], "in_progress")
 
+    def test_release_returns_to_the_queue(self):
+        events = [event(1, "task.create"), event(2, "claim"), event(3, "task.release")]
+        self.assertEqual(state.derive_task(events)[0], "todo")
+        self.assertEqual(state.derive_task(events + [event(4, "claim")])[0], "in_progress")
+
+    def test_replaced_tasks_leave_the_panel_unless_done(self):
+        tasks = [
+            {"task_id": "T-1", "superseded_by": ["T-2"]},
+            {"task_id": "T-2", "supersedes": ["T-1"]},
+            {"task_id": "T-3", "superseded_by": ["T-2"]},
+        ]
+        events = [event(1, "claim", "T-1"), event(2, "review", "T-3", decision="approve")]
+        snapshot = state.derive_snapshot(tasks, events)
+        self.assertEqual([item["task_id"] for item in snapshot], ["T-2", "T-3"])
+
     def test_no_events_defaults_to_todo_and_dependency_blocks(self):
         tasks = [
             {"task_id": "T-1", "title": "base"},

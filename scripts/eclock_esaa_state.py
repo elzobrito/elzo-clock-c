@@ -19,6 +19,8 @@ def status_from_event(event: dict[str, Any]) -> str | None:
     action = event.get("action")
     if action == "task.create":
         return "todo"
+    if action == "task.release":
+        return "todo"
     if action == "claim":
         return "in_progress"
     if action == "complete":
@@ -80,7 +82,9 @@ def derive_snapshot(tasks: list[dict[str, Any]], events: list[dict[str, Any]]) -
 
     for item in snapshot:
         item["blocked"] = any(statuses.get(dep, "todo") != "done" for dep in item["depends_on"])
-    return snapshot
+    # Nobody will work on an open task that another one replaced.
+    replaced = {str(task.get("task_id") or task.get("taskId") or "") for task in tasks if task.get("superseded_by")}
+    return [item for item in snapshot if item["status"] == "done" or item["task_id"] not in replaced]
 
 
 def load_json(path: Path) -> dict[str, Any]:
