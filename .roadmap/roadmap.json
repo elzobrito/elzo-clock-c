@@ -7,11 +7,11 @@
     "run": {
       "run_id": "RUN-0001",
       "status": "success",
-      "last_event_seq": 404,
-      "projection_hash_sha256": "53c0b3058db8fc08a75e071a2d2a46593975e3b80d075565923e2b02564df148",
+      "last_event_seq": 440,
+      "projection_hash_sha256": "b567e0fe6e8d03a0ddf9a45a3f0d53ae8c2d9bcca4855d53e50cf13aeb8d923d",
       "verify_status": "ok"
     },
-    "updated_at": "2026-12-22T20:56:52Z"
+    "updated_at": "2026-12-22T22:50:03Z"
   },
   "project": {
     "name": "esaa-core",
@@ -1835,7 +1835,7 @@
       "task_kind": "impl",
       "title": "Publicar troca de tema e correção do painel",
       "description": "Autorizado pelo usuário em 2026-12-22 (sim, pode fazer o commit e o push): commits na main e push para origin/main com a tecla t, a correção do painel ESAA e os registros do ESAA. Sem force push.",
-      "status": "in_progress",
+      "status": "done",
       "depends_on": [],
       "targets": [],
       "outputs": {
@@ -1849,17 +1849,365 @@
         "origin/main igual à main local, com os testes passando a partir dos commits."
       ],
       "assigned_to": "agent-impl",
-      "started_at": "2026-12-22T20:56:52Z"
+      "started_at": "2026-12-22T20:56:52Z",
+      "verification": {
+        "checks": [
+          "AC1:note:origin/main = f028d86, conferido com ls-remote; cada commit testado em cópia limpa, 40/42/42 testes C e 25 Python."
+        ]
+      },
+      "completed_at": "2026-12-22T20:59:40Z"
+    },
+    {
+      "task_id": "ECLOCK-VISITAS-FERIADOS",
+      "task_kind": "impl",
+      "title": "Visitas de feriados, cotidiano, programador e aniversários",
+      "description": "Pedido do usuário em 2026-12-22 (Faça todas, inclusive o bolo de aniversário!): 37 visitas novas da lista aprovada e um bolo nos aniversários do config.toml. Nomes e datas de aniversário ficam só na configuração local, nunca no repositório. Usa arquivos já liberados pelo usuário: include/config.h, Makefile, README.md.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [
+        "src/stage.c",
+        "src/stage.h",
+        "src/holidays.c",
+        "src/daily.c",
+        "src/visitors.c",
+        "src/visitors.h",
+        "src/app.c",
+        "src/config.c",
+        "include/config.h",
+        "Makefile",
+        "README.md",
+        "tests/test_layout.c",
+        "tests/test_config.c",
+        "tests/test_runner.c"
+      ],
+      "outputs": {
+        "files": [
+          "src/stage.c",
+          "src/stage.h",
+          "src/holidays.c",
+          "src/daily.c",
+          "src/visitors.c",
+          "src/visitors.h",
+          "src/app.c",
+          "src/config.c",
+          "include/config.h",
+          "Makefile",
+          "README.md",
+          "tests/test_layout.c",
+          "tests/test_config.c",
+          "tests/test_runner.c"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "include/config.h",
+        "Makefile",
+        "README.md"
+      ],
+      "task_type": "feature",
+      "acceptance_criteria": [
+        "Cada visita nova aparece na data ou situação certa, some no fim e pode ser chamada por v.",
+        "Datas móveis calculadas sem internet; nenhum dado pessoal no repositório."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T21:47:15Z",
+      "verification": {
+        "checks": [
+          "AC1:note:39 cenas novas (37 da lista, bolo e quarta-feira às 16h pedida depois), conferidas em imagem; v percorreu as 66 no programa real com ASan, saída 0. 46/46 testes, também com ASan+UBSan.",
+          "AC2:note:Carnaval, Sexta-feira Santa, Páscoa e Corpus Christi conferidos em teste para 2024 a 2038, sem rede. Aniversários só no config.toml local; exemplos usam nomes fictícios."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-RELEASE-FERIADOS",
+      "task_kind": "impl",
+      "title": "Instalar visitas de feriados e cotidiano",
+      "description": "Instalar bin/eclock em ~/.local/bin com backup e acrescentar a opção birthdays ao config.toml local, como o usuário pediu. Sem commit ou push.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Binário idêntico ao testado, backups conferidos e só a linha birthdays acrescentada à configuração."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T21:55:39Z",
+      "verification": {
+        "checks": [
+          "AC1:note:cmp idêntico; backups eclock-165001e0.62q5Aa e config-VO3msh.toml conferidos; diff da configuração com uma única linha nova."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-CONFIG-BOLO",
+      "task_kind": "impl",
+      "title": "Completar a opção birthdays da configuração local",
+      "description": "Pedido do usuário: acrescentar mais um aniversário ao config.toml local, com backup. Os dados ficam só na configuração, fora do repositório.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "maintenance",
+      "acceptance_criteria": [
+        "Só a linha birthdays muda e o relógio a lê corretamente."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T21:56:54Z",
+      "verification": {
+        "checks": [
+          "AC1:note:diff com uma única linha; leitura conferida com config_load; backup config-9kWfIn.toml."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-CONFIG-BOLO-NOME",
+      "task_kind": "impl",
+      "title": "Colocar o nome que faltava em birthdays",
+      "description": "Pedido do usuário: completar o nome de um aniversário no config.toml local, com backup. Os dados ficam só na configuração, fora do repositório.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "maintenance",
+      "acceptance_criteria": [
+        "Só a linha birthdays muda e o relógio a lê corretamente."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T21:57:16Z",
+      "verification": {
+        "checks": [
+          "AC1:note:diff com uma única linha; leitura conferida com config_load; backup config-ICPIFH.toml."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-DESCANSO-TELA",
+      "task_kind": "impl",
+      "title": "Modo descanso de tela e mais visitas",
+      "description": "Pedido do usuário em 2026-12-22 (sim, pode fazer, com a tecla e a entrada automática): tecla f e entrada após um tempo sem teclas escondem os painéis, com visitas em sequência; mais cenas do cotidiano e aviões com frases, inclusive a do mundial. Usa arquivos já liberados pelo usuário: include/config.h, include/app.h, README.md.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [
+        "src/daily.c",
+        "src/stage.h",
+        "src/visitors.c",
+        "src/visitors.h",
+        "src/app.c",
+        "src/display.h",
+        "src/main.c",
+        "src/config.c",
+        "include/config.h",
+        "include/app.h",
+        "README.md",
+        "tests/test_layout.c",
+        "tests/test_config.c",
+        "tests/test_runner.c"
+      ],
+      "outputs": {
+        "files": [
+          "src/daily.c",
+          "src/stage.h",
+          "src/visitors.c",
+          "src/visitors.h",
+          "src/app.c",
+          "src/display.h",
+          "src/main.c",
+          "src/config.c",
+          "include/config.h",
+          "include/app.h",
+          "README.md",
+          "tests/test_layout.c",
+          "tests/test_config.c",
+          "tests/test_runner.c"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "include/config.h",
+        "include/app.h",
+        "README.md"
+      ],
+      "task_type": "feature",
+      "acceptance_criteria": [
+        "f e o tempo sem uso entram no modo, qualquer tecla volta, e feriados, horários e foguetes continuam valendo.",
+        "Frases dos aviões legíveis do começo ao fim, sem repetir em seguida."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T22:00:51Z",
+      "verification": {
+        "checks": [
+          "AC1:note:PTY com ASan em 80x24, 160x45 e 204x45/50: f, entrada após 1 minuto e volta por tecla funcionam, saída 0. 48/48 testes, também com ASan+UBSan. Corrigido também o dia inteiro contar como fim de tarde, o que escondia as visitas diurnas.",
+          "AC2:note:Faixas voam para a esquerda e se leem do começo; frases e ditados do Chapolin (pedido posterior do usuário) avançam uma posição por visita."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-LETRAS-PARENTESES",
+      "task_kind": "impl",
+      "title": "Desenhar parênteses nas faixas",
+      "description": "Complemento de ECLOCK-DESCANSO-TELA: src/stage.c ficou fora dos alvos. Uma das frases usa parênteses.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [
+        "src/stage.c"
+      ],
+      "outputs": {
+        "files": [
+          "src/stage.c"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "maintenance",
+      "acceptance_criteria": [
+        "Parênteses aparecem nas faixas e os testes passam."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T22:07:57Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Testado junto com ECLOCK-DESCANSO-TELA, 48/48."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-RELEASE-DESCANSO",
+      "task_kind": "impl",
+      "title": "Instalar o descanso de tela",
+      "description": "Instalar bin/eclock em ~/.local/bin com backup e ligar rest_after = 10 no config.toml local, como o usuário pediu. Sem commit ou push.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Binário idêntico ao testado, backups conferidos e só a linha rest_after acrescentada à configuração."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T22:08:01Z",
+      "verification": {
+        "checks": [
+          "AC1:note:cmp idêntico; backups eclock-a886e4b6.rCUUiZ e config-JMJbCL.toml conferidos; uma única linha nova na configuração; binário instalado executado em PTY, saída 0."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-CHAPOLIN-ROSTO",
+      "task_kind": "impl",
+      "title": "Tirar a barba do Chapolin",
+      "description": "O desenho do rosto parecia ter barba. Pedido do usuário.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [
+        "src/daily.c"
+      ],
+      "outputs": {
+        "files": [
+          "src/daily.c"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "maintenance",
+      "acceptance_criteria": [
+        "Rosto sem barba, conferido em imagem, e testes passando."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T22:28:29Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Imagem conferida com a boca aberta e fechada; 48/48 testes, também com ASan+UBSan."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-RELEASE-CHAPOLIN",
+      "task_kind": "impl",
+      "title": "Instalar o Chapolin sem barba",
+      "description": "Instalar bin/eclock em ~/.local/bin com backup. Sem commit ou push.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Binário idêntico ao compilado, backup conferido e execução limpa."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T22:29:50Z",
+      "verification": {
+        "checks": [
+          "AC1:note:cmp idêntico; backup eclock-94f73f91.DDQ8F1 conferido; binário instalado executado em PTY, saída 0."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-PUBLICAR-DESCANSO",
+      "task_kind": "impl",
+      "title": "Publicar feriados e descanso de tela",
+      "description": "Commit na main e push para origin, autorizados pelo usuário: visitas novas, aniversários e descanso de tela.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Commit testado em cópia limpa e origin/main igual ao HEAD local."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T22:49:41Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Commit ca741db testado em cópia limpa (48 testes C, 25 Python), binário igual ao instalado; origin/main conferido por ls-remote."
+        ]
+      }
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 52,
-      "in_progress": 1,
+      "done": 53,
+      "review": 10,
       "todo": 1
     },
     "by_kind": {
-      "impl": 48,
+      "impl": 58,
       "qa": 3,
       "spec": 3
     }

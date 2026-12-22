@@ -1,0 +1,13 @@
+{
+  "after_sha256": "e3a611f50223fba042a268801c662ab38488b36040b9b1a4abf14c7781dd8c93",
+  "artifact_id": "ART-e3a611f50223fba042a268801c662ab38488b36040b9b1a4abf14c7781dd8c93",
+  "artifact_sha256": "510bfd4bcaf11f7f187ae454c76563894381b624643a345a3a6383123d0646dc",
+  "before_sha256": "a8d9a18848a6bf26c2007da35efbbcbb88a5504e7e586f8431dddf0c1b28750c",
+  "bytes": 2150,
+  "content": "#ifndef ECLOCK_APP_H\n#define ECLOCK_APP_H\n\n#include \"config.h\"\n#include \"theme.h\"\n#include \"widgets.h\"\n\ntypedef struct {\n    Config config;\n    Theme theme;\n    WidgetRuntime widgets[ECLOCK_MAX_WIDGETS];\n    int widget_count;\n\n    /* Asks for the coordinates of the city and its weather in the background */\n    WidgetRuntime locator;\n    bool has_locator;\n    bool has_place;\n    double latitude, longitude;\n    time_t weather_time;\n    int forecast_cover, forecast_rain;\n    double temperature;\n\n    /* What the header is showing now */\n    int cover, rain;\n    long long last_ease, last_frame;\n    bool stars_out;\n    bool light_hour;      /* the automatic panels would be light now */\n    struct Visitors *visitors;\n\n    /* Only the sky and the clock, with one visitor after another */\n    bool resting;\n    long long rest_since, last_key;\n\n    bool show_seconds;\n    bool show_date;\n    int size;\n    char language[16];\n    bool privacy_mode;\n\n    /* Interactive prompt for ESAA or Conversation path */\n    bool prompt_active;\n    char prompt_target[32];\n    char prompt_input[512];\n    int prompt_cursor;\n    char prompt_status[1024];\n    bool prompt_status_is_error;\n    time_t prompt_status_time;\n} App;\n\nvoid app_init(App *app, const Config *cfg);\nvoid app_free(App *app);\nvoid app_toggle_seconds(App *app);\nvoid app_toggle_date(App *app);\nvoid app_grow(App *app);\nvoid app_shrink(App *app);\nvoid app_refresh_widgets(App *app, bool force);\nbool app_tick(App *app);\nbool app_read_sky(App *app, const char *text);\nbool app_frame_due(const App *app);\nint app_frame_wait(const App *app);\nvoid app_visit(App *app);\nvoid app_toggle_panels(App *app);\nvoid app_rest(App *app, bool on);\n/* Any key counts as activity. True when all it did was to leave the rest mode. */\nbool app_wake(App *app, int key);\nvoid app_draw(App *app, bool full_clear);\n\nvoid app_prompt_start(App *app);\nvoid app_prompt_start_conversation(App *app);\nbool app_prompt_handle_key(App *app, int key);\n\nvoid app_calculate_widget_widths(int total_width, int widget_count,\n                                 const WidgetRuntime *widgets, int *out_widths);\n\n#endif /* ECLOCK_APP_H */\n",
+  "effect_scope": "workspace",
+  "encoding": "utf-8",
+  "path": "include/app.h",
+  "source_path": "include/app.h",
+  "ts": "2026-12-22T22:07:55Z"
+}
