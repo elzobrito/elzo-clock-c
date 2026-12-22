@@ -15,7 +15,7 @@ Dashboard de relógio no terminal com widgets assíncronos, escrito do zero em *
 - **Compatibilidade total**: Usa o mesmo arquivo de configuração `~/.config/elzo-clock/config.toml` do ecossistema `elzo-clock`.
 - O tema **Travessia** acompanha a hora local: o sol e a lua cruzam o céu, e as cores mudam aos poucos entre amanhecer, dia, entardecer e noite, com fases da lua, nuvens, estrelas e, se você quiser, o tempo real da sua cidade. Configurações antigas com `serra-lunar` ou `akita` continuam funcionando.
 - **Segurança integrada**: Execução direta via `argv` sem shell por padrão, allowlist opcional, higienização de sequências ANSI/C0, mascaramento de segredos (tokens OAuth, PATs, JWTs, chaves PEM) e modo de privacidade.
-- **Atalhos interativos**: `q` sair · `r` refresh · `s` segundos · `d` data · `+/-` tamanho · `v` visita.
+- **Atalhos interativos**: `q` sair · `r` refresh · `s` segundos · `d` data · `+/-` tamanho · `t` painéis · `v` visita.
 
 ## Compilação e Instalação
 
@@ -71,6 +71,7 @@ eclock --path /home/elzobrito/desenvolvimento/elzo-clock-c --conv-path /home/elz
 | `c` | Configurar interativamente o caminho do Conversation ESAA (`eclock-topics`) ou resetar para o padrão |
 | `+` / `=` | Aumentar tamanho dos dígitos (escala 1 a 3) |
 | `-` | Diminuir tamanho dos dígitos |
+| `t` | Alternar os painéis entre automático, claro e escuro (a escolha fica gravada) |
 | `v` | Chamar a próxima visita do céu, começando pelo foguete |
 
 ## Configuração (`config.toml`)
@@ -86,6 +87,7 @@ show_seconds = true
 size = 2
 color = "travessia"     # travessia, cyan, green, magenta, yellow, blue, white
 language = "pt-BR" # pt-BR ou en
+panels = "auto"         # auto (segue o céu), light ou dark
 
 [sky]
 city = "São Paulo, SP"  # opcional: sol e tempo reais

@@ -488,3 +488,28 @@ void test_sky_city(void) {
     TEST_ASSERT(cfg.sky.visitors, "visitors by default");
     config_free(&cfg);
 }
+
+void test_save_panels(void) {
+    char path[] = "/tmp/elzo_test_panels_XXXXXX";
+    int fd = mkstemp(path);
+    TEST_ASSERT(fd >= 0, "temporary config");
+    const char *before = "# meu\n[clock]\nsize = 3\n# panels = \"auto\"\n[sky]\ncity = \"Santos\"\n";
+    TEST_ASSERT(write(fd, before, strlen(before)) == (ssize_t)strlen(before), "write config");
+    close(fd);
+    for (int mode = 2; mode >= 0; mode--) {
+        TEST_ASSERT_INT_EQ(config_save_panels(path, (PanelMode)mode), 0, "save");
+        Config cfg;
+        TEST_ASSERT_INT_EQ(config_load(&cfg, path), 0, "load");
+        TEST_ASSERT(cfg.clock.panels == (PanelMode)mode && cfg.clock.size == 3, "choice is back");
+        TEST_ASSERT_STR_EQ(cfg.sky.city, "Santos", "other sections stay");
+        config_free(&cfg);
+    }
+    char text[256] = {0};
+    FILE *f = fopen(path, "r");
+    TEST_ASSERT(f && fread(text, 1, sizeof(text) - 1, f) > 0, "read back");
+    fclose(f);
+    unlink(path);
+    TEST_ASSERT_STR_EQ(text, "# meu\n[clock]\npanels = \"auto\"\nsize = 3\n# panels = \"auto\"\n[sky]\ncity = \"Santos\"\n",
+                       "only one line changed");
+    TEST_ASSERT(config_save_panels("/nonexistent/config.toml", PANELS_DARK) != 0, "nowhere to save");
+}

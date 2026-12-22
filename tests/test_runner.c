@@ -48,6 +48,8 @@ void test_clouds_and_meteors(void);
 void test_read_sky(void);
 void test_frame_rate(void);
 void test_visitors(void);
+void test_save_panels(void);
+void test_toggle_panels(void);
 void test_visitor_sides(void);
 void test_rocket_launch(void);
 void test_visitor_seasons(void);
@@ -94,6 +96,8 @@ int main(void) {
     RUN_TEST(test_read_sky);
     RUN_TEST(test_frame_rate);
     RUN_TEST(test_visitors);
+    RUN_TEST(test_save_panels);
+    RUN_TEST(test_toggle_panels);
     RUN_TEST(test_visitor_sides);
     RUN_TEST(test_rocket_launch);
     RUN_TEST(test_visitor_seasons);

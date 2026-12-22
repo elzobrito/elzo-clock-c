@@ -9,12 +9,16 @@
 #define ECLOCK_MAX_WIDGETS     16
 #define ECLOCK_MAX_ALLOWLIST   32
 
+/* Colors below the header. PANELS_AUTO follows the sky. */
+typedef enum { PANELS_AUTO, PANELS_LIGHT, PANELS_DARK } PanelMode;
+
 typedef struct {
     bool show_date;
     bool show_seconds;
     int size;
     char color[32];
     char language[16];
+    PanelMode panels;
 } ClockConfig;
 
 typedef struct {
@@ -73,6 +77,8 @@ const char *cli_usage(void);
 
 int resolve_esaa_path(const char *input, char *out_canonical, size_t max_len, char *err_msg, size_t err_len);
 int config_save_esaa_path(const char *config_path, const char *new_path);
+
+int config_save_panels(const char *config_path, PanelMode mode);
 
 int resolve_conversation_path(const char *input, char *out_canonical, size_t max_len, char *err_msg, size_t err_len);
 int config_save_conversation_path(const char *config_path, const char *new_path);

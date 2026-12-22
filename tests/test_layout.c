@@ -454,3 +454,15 @@ void test_visitor_sides(void) {
     }
     visitors_free(v);
 }
+
+void test_toggle_panels(void) {
+    App app = {0};
+    const PanelMode night[] = {PANELS_LIGHT, PANELS_DARK, PANELS_AUTO};
+    const PanelMode day[] = {PANELS_DARK, PANELS_LIGHT, PANELS_AUTO};
+    for (int i = 0; i < 6; i++) {
+        app.light_hour = i >= 3;
+        app_toggle_panels(&app);
+        TEST_ASSERT(app.config.clock.panels == (i < 3 ? night[i] : day[i - 3]), "first press inverts the panels");
+    }
+    TEST_ASSERT(app.prompt_status_is_error, "says when the choice was not saved");
+}

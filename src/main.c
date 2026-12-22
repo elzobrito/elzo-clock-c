@@ -102,6 +102,10 @@ int main(int argc, char **argv) {
                     app_refresh_widgets(&app, true);
                     needs_redraw = true;
                     break;
+                case 't':
+                    app_toggle_panels(&app);
+                    needs_redraw = true;
+                    break;
                 case 'v':
                     app_visit(&app);
                     needs_redraw = true;

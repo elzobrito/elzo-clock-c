@@ -191,6 +191,29 @@ static Weather update_weather(App *app, long long ms, bool known) {
                      .animate = app->config.sky.animations, .ms = ms};
 }
 
+void app_toggle_panels(App *app) {
+    static const char *const names[] = {"automáticos, seguem o céu", "claros", "escuros"};
+    /* The first press always inverts what is on the screen. */
+    PanelMode same = app->light_hour ? PANELS_LIGHT : PANELS_DARK;
+    PanelMode other = app->light_hour ? PANELS_DARK : PANELS_LIGHT;
+    PanelMode mode = app->config.clock.panels;
+    mode = mode == PANELS_AUTO ? other : mode == other ? same : PANELS_AUTO;
+    app->config.clock.panels = mode;
+    bool saved = config_save_panels(app->config.config_path, mode) == 0;
+    snprintf(app->prompt_status, sizeof(app->prompt_status), "Painéis %s%s", names[mode],
+             saved ? "" : " (não foi possível gravar a escolha)");
+    app->prompt_status_is_error = !saved;
+    app->prompt_status_time = time(NULL);
+}
+
+/* The palette of the hour stays when it already is what was asked for. */
+static Theme panel_theme(Theme now, PanelMode mode) {
+    bool light = luminance(now.brand_fg) > 0.2;
+    if (mode == PANELS_LIGHT && !light) return phase_palette(theme_named("travessia"), DAY);
+    if (mode == PANELS_DARK && light) return phase_palette(theme_named("travessia"), NIGHT);
+    return now;
+}
+
 /* On demand, so nobody has to wait to see them all. */
 void app_visit(App *app) {
     int rows, cols;
@@ -734,7 +757,7 @@ static void draw_footer(const App *app, int rows, int cols, int height) {
         {"q", "Sair", "sair"}, {"r", "Atualizar", "atual."},
         {"s", "Segundos", "seg"}, {"d", "Data", "data"},
         {"p", "ESAA", "ESAA"}, {"c", "Conversas", "conv"}, {"+/-", "Tamanho", "tam"},
-        {"v", "Visita", "visita"}
+        {"t", "Painéis", "cor"}, {"v", "Visita", "visita"}
     };
     bool compact = cols < 111;
     for (size_t i = 0; i < sizeof(keys)/sizeof(keys[0]); i++) {
@@ -1011,6 +1034,8 @@ void app_draw(App *app, bool full_clear) {
     terminal_begin_frame();
     if (full_clear) terminal_clear();
     draw_clock(app, l, sky, natural && sky.sun, weather, cols, &now);
+    app->light_hour = luminance(app->theme.brand_fg) > 0.2;
+    app->theme = panel_theme(app->theme, app->config.clock.panels);
     /* Repaint the gutters too, including when a toggle changes the layout. */
     for (int r = l.sky + 1; r <= rows; r++) paint(r, 1, cols, app->theme.brand_fg);
     int height = rows - l.sky - l.footer - l.gap;

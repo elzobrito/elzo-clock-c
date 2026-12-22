@@ -19,6 +19,8 @@ static void safe_strncpy(char *dst, const char *src, size_t dst_size) {
     snprintf(dst, dst_size, "%s", src);
 }
 
+static const char *const PANEL_NAMES[] = {"auto", "light", "dark"};
+
 void config_default(Config *cfg) {
     if (!cfg) return;
     memset(cfg, 0, sizeof(*cfg));
@@ -115,7 +117,8 @@ static const char *DEFAULT_CONFIG_CONTENT =
     "show_seconds = true\n"
     "size = 2\n"
     "color = \"travessia\"\n"
-    "language = \"pt-BR\" # pt-BR ou en\n\n"
+    "language = \"pt-BR\" # pt-BR ou en\n"
+    "# panels = \"auto\"   # auto, light ou dark: cores dos paineis (tecla t)\n\n"
     "# Com a cidade, o sol e o tempo no céu são reais (consulta o Open-Meteo).\n"
     "# [sky]\n"
     "# city = \"São Paulo, SP\"\n"
@@ -243,6 +246,13 @@ int config_load(Config *cfg, const char *custom_path) {
         }
         if (d.ok) {
             safe_strncpy(cfg->clock.language, d.u.s, sizeof(cfg->clock.language));
+            free(d.u.s);
+        }
+
+        d = toml_string_in(clock_tbl, "panels");
+        if (d.ok) {
+            for (int i = 0; i < 3; i++)
+                if (!strcmp(d.u.s, PANEL_NAMES[i])) cfg->clock.panels = (PanelMode)i;
             free(d.u.s);
         }
     }
@@ -915,4 +925,44 @@ int config_save_conversation_path(const char *config_path, const char *new_path)
     return 0;
 }
 
+/* Changes a single line of [clock] and keeps everything else as it is. */
+int config_save_panels(const char *config_path, PanelMode mode) {
+    if (!config_path || !*config_path) return -1;
+    FILE *in = fopen(config_path, "r");
+    if (!in) return -1;
+    char tmp_path[600];
+    snprintf(tmp_path, sizeof(tmp_path), "%s.tmp.%d", config_path, (int)getpid());
+    int fd = open(tmp_path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    FILE *out = fd < 0 ? NULL : fdopen(fd, "w");
+    if (!out) {
+        if (fd >= 0) close(fd);
+        fclose(in);
+        return -1;
+    }
 
+    char *line = NULL;
+    size_t size = 0;
+    bool inside = false, saved = false;
+    while (getline(&line, &size, in) != -1) {
+        const char *s = line + strspn(line, " \t");
+        if (*s == '[') inside = !strncmp(s, "[clock]", 7);
+        size_t key = strspn(s, "abcdefghijklmnopqrstuvwxyz_");
+        if (inside && key == 6 && !strncmp(s, "panels", 6)) continue;
+        fputs(line, out);
+        if (inside && *s == '[' && !saved) {
+            if (!strchr(line, '\n')) fputc('\n', out);
+            fprintf(out, "panels = \"%s\"\n", PANEL_NAMES[mode]);
+            saved = true;
+        }
+    }
+    if (!saved) fprintf(out, "\n[clock]\npanels = \"%s\"\n", PANEL_NAMES[mode]);
+    free(line);
+    bool ok = !ferror(in) && !ferror(out);
+    fclose(in);
+    if (fclose(out) != 0) ok = false;
+    if (!ok || rename(tmp_path, config_path) != 0) {
+        unlink(tmp_path);
+        return -1;
+    }
+    return 0;
+}
