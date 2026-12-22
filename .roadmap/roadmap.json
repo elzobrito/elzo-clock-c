@@ -7,11 +7,11 @@
     "run": {
       "run_id": "RUN-0001",
       "status": "success",
-      "last_event_seq": 370,
-      "projection_hash_sha256": "88705609365762cbed6af956b9d690d58a42ba27667b9f506b21d1becd48fe76",
+      "last_event_seq": 404,
+      "projection_hash_sha256": "53c0b3058db8fc08a75e071a2d2a46593975e3b80d075565923e2b02564df148",
       "verify_status": "ok"
     },
-    "updated_at": "2026-12-22T20:38:53Z"
+    "updated_at": "2026-12-22T20:56:52Z"
   },
   "project": {
     "name": "esaa-core",
@@ -1000,7 +1000,7 @@
       "task_kind": "impl",
       "title": "Sol e lua percorrendo o céu do Serra Lunar",
       "description": "Pedido direto do usuário: somente na área do relógio, mover sol e lua em arco conforme a hora local, simulando dia e noite. Não alterar painéis, rodapé, scripts, src/config.c nem o ajuste de timeout pendente. Validar em cópia isolada. Sem commit, push ou instalação.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [
         "src/app.c",
@@ -1031,14 +1031,15 @@
           "AC1:note:test_sky_path percorre cada segundo do arco. Quadros renderizados em 238x45 e 100x30 em vários horários mostram nascer, culminação e ocaso atrás das montanhas.",
           "AC2:note:28/28 testes C (também ASan+UBSan), pytest 9/9, 11 tamanhos de 1x1 a 400x120 sem escrita fora da tela, 198 quadros incrementais iguais aos completos, painéis idênticos ao original em 24 horários."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T20:44:50Z"
     },
     {
       "task_id": "ECLOCK-RELEASE-TRAJETORIA",
       "task_kind": "impl",
       "title": "Instalar eclock com trajetória do sol e da lua",
       "description": "Autorizado pelo usuário: compilar e substituir atomicamente ~/.local/bin/eclock, com backup em ~/.local/state/elzo-clock. Inclui ECLOCK-TRAJETORIA, ainda em review. Sem alterar scripts instalados, configuração, commit ou push.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [],
       "outputs": {
@@ -1058,7 +1059,8 @@
           "AC1:note:cmp idêntico entre bin/eclock e ~/.local/bin/eclock (sha256 ac577467...), 28/28 testes C; backup verificado em ~/.local/state/elzo-clock/eclock-edbc04c9.SOpY5q.",
           "AC1:note:Binário instalado executado em PTY 238x45 com configuração temporária, desenhou o tema e o astro, saiu com q, código 0 e tela restaurada."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T20:44:50Z"
     },
     {
       "task_id": "ECLOCK-LUZ-REAL",
@@ -1118,7 +1120,7 @@
       "task_kind": "impl",
       "title": "Cores graduais e horário real do sol pela cidade",
       "description": "Substitui ECLOCK-LUZ-REAL, barrada pelo limite de escrita. O usuário autorizou em conversa, em 2026-12-22, escrever nestes seis arquivos além de src e tests: include/app.h include/config.h Makefile README.md scripts/eclock-sky scripts/test_eclock_sky.py. Etapa 1 do plano: [sky] city, coordenadas consultadas uma vez no Open-Meteo, sol calculado offline, transição gradual do céu. Preserva o ajuste de timeout pendente em src/config.c. Sem commit ou push.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [
         "src/app.c",
@@ -1180,14 +1182,15 @@
           "AC1:note:São Paulo 2026-12-22 calculado 5:17 e 18:53, igual ao Open-Meteo; 21/06 a até 1 min. Consulta única, cache relido com a rede bloqueada.",
           "AC2:note:31/31 testes C (também ASan+UBSan), pytest 16/16. Céu sem salto acima de 2% entre segundos; contraste mínimo da hora 2,97:1 em varredura de 2 em 2 min. PTY com rede, sem rede, sem cidade e sem helper: saída 0."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T20:44:51Z"
     },
     {
       "task_id": "ECLOCK-RELEASE-LUZ",
       "task_kind": "impl",
       "title": "Instalar etapa 1 do céu e configurar São Paulo",
       "description": "Conforme combinado com o usuário: instalar bin/eclock e scripts/eclock-sky em ~/.local/bin e acrescentar [sky] city = São Paulo, SP, Brasil em ~/.config/elzo-clock/config.toml, com backups em ~/.local/state/elzo-clock. Marcar eclock-sky como executável. Sem alterar outros scripts, commit ou push.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [],
       "outputs": {
@@ -1207,14 +1210,15 @@
           "AC1:note:cmp idêntico para eclock e eclock-sky, 31/31 testes, backups conferidos (eclock-ac577467.Euzc03, config-mfodu2).",
           "AC1:note:Cidade localizada em -23.55 -46.64 e guardada em cache; binário instalado abriu e saiu com código 0 em PTY com configuração temporária."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T20:44:52Z"
     },
     {
       "task_id": "ECLOCK-CEU-VIVO",
       "task_kind": "impl",
       "title": "Lua com fases, nuvens, estrelas e tempo real no céu",
       "description": "Etapas 2 a 5 do plano aprovado em conversa. Em 2026-12-22 o usuário autorizou estes seis arquivos fora de src e tests e depois pediu para seguir com todas as tarefas do plano: include/app.h include/config.h Makefile README.md scripts/eclock-sky scripts/test_eclock_sky.py. Fase real da lua, nuvens simuladas, estrelas piscando e cadentes, previsão Open-Meteo controlando nuvens, chuva e temperatura, com reserva simulada sem internet e opção de desligar animações. Preserva o timeout pendente em src/config.c. Sem commit ou push.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [
         "src/app.c",
@@ -1281,14 +1285,15 @@
           "AC2:note:pytest 23/23 cobre cache, validade de 3 h, falta de rede e resposta inválida. PTY sob ASan+UBSan com rede, sem rede, sem cidade, sem helper e weather=false: saída 0.",
           "AC3:note:35/35 testes C, também com ASan+UBSan. Média de 0,6 a 0,8 KB/s sem chuva e 33 KB/s com chuva forte, 2 ms por quadro; animations=false testado. Quadros incrementais iguais aos completos."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T20:44:53Z"
     },
     {
       "task_id": "ECLOCK-RELEASE-CEU",
       "task_kind": "impl",
       "title": "Instalar o céu completo do Serra Lunar",
       "description": "Pedido do usuário para seguir até a conclusão do plano: instalar bin/eclock e scripts/eclock-sky em ~/.local/bin com backups em ~/.local/state/elzo-clock. Sem alterar configuração, outros scripts, commit ou push.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [],
       "outputs": {
@@ -1308,14 +1313,15 @@
           "AC1:note:cmp idêntico para eclock e eclock-sky, 35/35 testes, backups conferidos.",
           "AC1:note:Binário instalado rodou em PTY com configuração temporária, mostrou a temperatura e saiu com código 0."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T20:44:54Z"
     },
     {
       "task_id": "ECLOCK-FPS",
       "task_kind": "impl",
       "title": "Chuva a 10 FPS e estrela cadente a 20 FPS",
       "description": "Aprovado pelo usuário em conversa em 2026-12-22. Ajustar somente o ritmo de quadros; cena parada continua em 1 FPS. include/app.h e README.md já constam entre os arquivos liberados pelo usuário para este plano. Sem commit ou push.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [
         "src/app.c",
@@ -1353,14 +1359,15 @@
           "AC1:note:Medido em PTY 238x45: 1,0 FPS parado, 9,9 com chuva forte (3,5% de CPU, 69 KB/s) e 19,2 durante a estrela cadente.",
           "AC1:note:36/36 testes C, também com ASan+UBSan; execução completa com saída 0."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T20:44:55Z"
     },
     {
       "task_id": "ECLOCK-RELEASE-FPS",
       "task_kind": "impl",
       "title": "Instalar ajuste de FPS",
       "description": "Aprovado pelo usuário: instalar bin/eclock em ~/.local/bin com backup em ~/.local/state/elzo-clock. Sem mudar scripts ou configuração, commit ou push.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [],
       "outputs": {
@@ -1380,14 +1387,15 @@
           "AC1:note:cmp idêntico, 36/36 testes, backup eclock-68d65935.WoQ4bI conferido.",
           "AC1:note:Binário instalado executado em PTY, saída 0."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T20:44:56Z"
     },
     {
       "task_id": "ECLOCK-GIT-CEU",
       "task_kind": "impl",
       "title": "Commits separados do timeout e do céu do Serra Lunar",
       "description": "Pedido do usuário em 2026-12-22: gravar em commits locais separados o ajuste de timeout de HF-ESAA-WIDGET-TIMEOUT-20261117 e as etapas do céu. Validar cada árvore em cópia isolada. Sem push.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [],
       "outputs": {
@@ -1407,14 +1415,15 @@
           "AC1:note:Árvore do timeout isolada: 27/27 testes C e pytest 9/9, só scripts/eclock-esaa e src/config.c. Árvore completa: 36/36 e 23/23.",
           "AC1:note:Busca por padrões comuns de segredos no diff sem ocorrências. Commits locais, sem push."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T20:44:57Z"
     },
     {
       "task_id": "ECLOCK-TRAVESSIA",
       "task_kind": "impl",
       "title": "Renomear o tema Serra Lunar para Travessia",
       "description": "O usuário pediu outro nome e delegou a escolha. Nome visível Travessia e identificador travessia; serra-lunar e akita continuam aceitos. Sem mudar cores ou comportamento, sem commit ou push.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [
         "src/app.c",
@@ -1448,14 +1457,15 @@
           "AC1:note:travessia, serra-lunar e akita renderizados em 24 horários, idênticos à versão anterior exceto o nome no cabeçalho.",
           "AC1:note:36/36 testes C, também com ASan+UBSan."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T20:44:58Z"
     },
     {
       "task_id": "ECLOCK-DOC-TRAVESSIA",
       "task_kind": "spec",
       "title": "Mostrar o tema Travessia no README",
       "description": "Parte da troca de nome pedida pelo usuário: atualizar menções no README e publicar docs/travessia.svg com quatro momentos do dia e dados fictícios. README.md já foi liberado pelo usuário para o tema. Sem commit ou push.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [
         "README.md",
@@ -1482,14 +1492,15 @@
         "checks": [
           "AC1:note:README sem menções ao nome antigo além da compatibilidade; imagem gerada do próprio renderizador com dados fictícios e inspecionada."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T20:44:59Z"
     },
     {
       "task_id": "ECLOCK-RELEASE-TRAVESSIA",
       "task_kind": "impl",
       "title": "Instalar o tema Travessia",
       "description": "Aplicar no relógio do usuário a troca de nome pedida: instalar bin/eclock em ~/.local/bin com backup. Sem mudar configuração, commit ou push.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [],
       "outputs": {
@@ -1509,14 +1520,15 @@
           "AC1:note:cmp idêntico, 36/36 testes, backup eclock-f815f478.XpuMZJ conferido.",
           "AC1:note:Binário instalado executado em PTY com color=akita, saída 0."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T20:45:00Z"
     },
     {
       "task_id": "ECLOCK-VISITANTES",
       "task_kind": "impl",
       "title": "Visitantes em pixel art no céu do Travessia",
       "description": "O usuário aprovou em conversa os 27 itens da lista e pediu para fazer todos, com foguete da SpaceX decolando quando uma tarefa do ESAA é concluída. Um visitante por vez, a cada 15 minutos em média, tecla v para ver na hora, opção visitors = false. Usa os arquivos já liberados pelo usuário para este tema: include/app.h include/config.h Makefile README.md. Sem commit ou push.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [
         "src/visitors.c",
@@ -1575,14 +1587,15 @@
           "AC2:note:Programa real em PTY com painel simulado: total de concluídas 5 para 6 lançou o foguete; testes cobrem primeira leitura, falha e troca de projeto.",
           "AC3:note:PTY 238x45: 1,0 FPS antes e depois da visita. 39/39 testes C, também com ASan+UBSan."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T20:45:01Z"
     },
     {
       "task_id": "ECLOCK-RELEASE-VISITANTES",
       "task_kind": "impl",
       "title": "Instalar os visitantes do céu",
       "description": "Colocar no relógio do usuário o que ele pediu: instalar bin/eclock em ~/.local/bin com backup. Sem mudar configuração, commit ou push.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [],
       "outputs": {
@@ -1602,14 +1615,15 @@
           "AC1:note:cmp idêntico, 39/39 testes, backup eclock-7af0ba5b.sZxxDd conferido.",
           "AC1:note:Binário instalado executado em PTY, saída 0."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T20:45:01Z"
     },
     {
       "task_id": "ECLOCK-VISITANTES-LADOS",
       "task_kind": "impl",
       "title": "Alternar o lado das visitas do céu",
       "description": "O usuário notou que tudo parece acontecer do lado esquerdo. Alternar os lados a cada visita, inclusive foguete, faixa, urubu e gato, com textos sempre legíveis. Sem commit ou push.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [
         "src/visitors.c",
@@ -1635,14 +1649,15 @@
           "AC1:note:Teste compara duas visitas seguidas de cada tipo: desenho espelhado, exceto vaga-lumes, que ocupam os dois lados. 40/40 testes C, também com ASan+UBSan; 111 cenas x 10 quadros com números intactos.",
           "AC1:note:Inclui src/app.c: quem passa na linha do cabeçalho agora cobre o texto, porque pela direita os balões de fala se misturavam com temperatura e fase da lua."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T20:40:46Z"
     },
     {
       "task_id": "ECLOCK-RELEASE-LADOS",
       "task_kind": "impl",
       "title": "Instalar visitas alternando os lados",
       "description": "Colocar no relógio do usuário a correção do lado das visitas: instalar bin/eclock em ~/.local/bin com backup. Sem mudar configuração, commit ou push.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [],
       "outputs": {
@@ -1662,14 +1677,15 @@
           "AC1:note:cmp idêntico, 40/40 testes, backup eclock-e7fe2c01.vqTikL conferido.",
           "AC1:note:Binário instalado executado em PTY, saída 0."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T20:45:02Z"
     },
     {
       "task_id": "ECLOCK-PUBLICAR-VISITANTES",
       "task_kind": "impl",
       "title": "Publicar Travessia e visitas no GitHub",
       "description": "Pedido do usuário em 2026-12-22: publicar no git o tema Travessia e as visitas do céu, em commits separados na main, e enviar para origin. O usuário quer acompanhar a animação do foguete no relógio quando a tarefa for concluída.",
-      "status": "in_progress",
+      "status": "done",
       "depends_on": [],
       "targets": [],
       "outputs": {
@@ -1684,18 +1700,166 @@
         "origin/main igual à main local."
       ],
       "assigned_to": "agent-impl",
-      "started_at": "2026-12-22T20:38:53Z"
+      "started_at": "2026-12-22T20:38:53Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Árvores isoladas: 36/36 e 40/40 testes C, 23/23 pytest em cada.",
+          "AC2:note:Push de d2815e5 confirmado, origin/main igual à main."
+        ]
+      },
+      "completed_at": "2026-12-22T20:40:25Z"
+    },
+    {
+      "task_id": "ECLOCK-PAINEL-SUBSTITUIDAS",
+      "task_kind": "impl",
+      "title": "Painel ESAA: tarefas liberadas e substituídas",
+      "description": "O painel mostra ECLOCK-LUZ-REAL em curso embora tenha sido liberada e substituída. Pedido do usuário em 2026-12-22 (Sim, corrija), que incluiu a permissão para scripts/eclock_esaa_state.py e a reinstalação do script em ~/.local/bin, com backup. O teste acompanha o script. Sem commit ou push.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "scripts/eclock_esaa_state.py",
+        "scripts/test_eclock_esaa_state.py"
+      ],
+      "outputs": {
+        "files": [
+          "scripts/eclock_esaa_state.py",
+          "scripts/test_eclock_esaa_state.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "scripts/eclock_esaa_state.py",
+        "scripts/test_eclock_esaa_state.py"
+      ],
+      "task_type": "maintenance",
+      "acceptance_criteria": [
+        "Tarefa liberada volta para a fila e tarefa aberta substituída não aparece no painel.",
+        "Script instalado idêntico ao do projeto, com backup."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T20:47:31Z",
+      "verification": {
+        "checks": [
+          "AC1:note:8/8 testes do script; contagens iguais ao roadmap oficial em 41 projetos (somente leitura).",
+          "AC2:note:Script instalado comparado com o do projeto; backup eclock_esaa_state-a0bf62bf.M2Gb4j conferido."
+        ]
+      },
+      "completed_at": "2026-12-22T20:52:23Z"
+    },
+    {
+      "task_id": "ECLOCK-PAINEIS-TEMA",
+      "task_kind": "impl",
+      "title": "Alternar painéis entre automático, claro e escuro",
+      "description": "Pedido do usuário em 2026-12-22: poder alterar o tema dos painéis de baixo entre claro e escuro. Tecla t, opção panels em [clock], escolha gravada. O céu não muda. Usa arquivos já liberados pelo usuário: include/app.h, include/config.h, README.md. Sem commit ou push.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "src/app.c",
+        "src/config.c",
+        "src/main.c",
+        "tests/test_config.c",
+        "tests/test_runner.c",
+        "tests/test_layout.c",
+        "include/app.h",
+        "include/config.h",
+        "README.md"
+      ],
+      "outputs": {
+        "files": [
+          "src/app.c",
+          "src/config.c",
+          "src/main.c",
+          "tests/test_config.c",
+          "tests/test_runner.c",
+          "tests/test_layout.c",
+          "include/app.h",
+          "include/config.h",
+          "README.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "include/app.h",
+        "include/config.h",
+        "README.md"
+      ],
+      "task_type": "feature",
+      "acceptance_criteria": [
+        "t alterna os três modos sem mudar o céu e a escolha sobrevive ao reinício, preservando o resto do config.toml.",
+        "Textos dos painéis legíveis nos dois modos a qualquer hora."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T20:49:13Z",
+      "verification": {
+        "checks": [
+          "AC1:note:PTY com cópia da configuração do usuário: t alternou claro, escuro e automático, a escolha voltou após reiniciar e só a linha panels mudou. Céu idêntico nos três modos em 144 horários.",
+          "AC2:note:Contraste mínimo dos textos dos painéis 6,34:1 no claro e 7,00:1 no escuro. 42/42 testes C, também com ASan+UBSan."
+        ]
+      },
+      "completed_at": "2026-12-22T20:52:26Z"
+    },
+    {
+      "task_id": "ECLOCK-RELEASE-PAINEIS",
+      "task_kind": "impl",
+      "title": "Instalar a troca de tema dos painéis",
+      "description": "Colocar no relógio do usuário o que ele pediu: instalar bin/eclock em ~/.local/bin com backup. Sem mudar configuração, commit ou push.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Binário idêntico ao testado e backup conferido."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T20:51:01Z",
+      "verification": {
+        "checks": [
+          "AC1:note:cmp idêntico, 42/42 testes, backup eclock-44c8562c.9takYa conferido.",
+          "AC1:note:Binário instalado executado em PTY, saída 0."
+        ]
+      },
+      "completed_at": "2026-12-22T20:52:33Z"
+    },
+    {
+      "task_id": "ECLOCK-PUBLICAR-PAINEIS",
+      "task_kind": "impl",
+      "title": "Publicar troca de tema e correção do painel",
+      "description": "Autorizado pelo usuário em 2026-12-22 (sim, pode fazer o commit e o push): commits na main e push para origin/main com a tecla t, a correção do painel ESAA e os registros do ESAA. Sem force push.",
+      "status": "in_progress",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "origin/main igual à main local, com os testes passando a partir dos commits."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T20:56:52Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 32,
+      "done": 52,
       "in_progress": 1,
-      "review": 16,
       "todo": 1
     },
     "by_kind": {
-      "impl": 44,
+      "impl": 48,
       "qa": 3,
       "spec": 3
     }
