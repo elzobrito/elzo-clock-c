@@ -1,0 +1,13 @@
+{
+  "after_sha256": "4f37acd8224abd55f301760b1df9a12ecdb38b95b9e57b94d04adea24c325156",
+  "artifact_id": "ART-4f37acd8224abd55f301760b1df9a12ecdb38b95b9e57b94d04adea24c325156",
+  "artifact_sha256": "847c35b486d0254283d142695a14b4e743f675b4f35ff843a82eebda1a9ec0e2",
+  "before_sha256": "adbf51aa8acf16003a6823944dc9fada77b89433da3b96260c35704f5e72cbd7",
+  "bytes": 1377,
+  "content": "#ifndef ECLOCK_APP_H\n#define ECLOCK_APP_H\n\n#include \"config.h\"\n#include \"theme.h\"\n#include \"widgets.h\"\n\ntypedef struct {\n    Config config;\n    Theme theme;\n    WidgetRuntime widgets[ECLOCK_MAX_WIDGETS];\n    int widget_count;\n\n    /* Finds the coordinates of the configured city in the background */\n    WidgetRuntime locator;\n    bool has_locator;\n    bool has_place;\n    double latitude, longitude;\n\n    bool show_seconds;\n    bool show_date;\n    int size;\n    char language[16];\n    bool privacy_mode;\n\n    /* Interactive prompt for ESAA or Conversation path */\n    bool prompt_active;\n    char prompt_target[32];\n    char prompt_input[512];\n    int prompt_cursor;\n    char prompt_status[1024];\n    bool prompt_status_is_error;\n    time_t prompt_status_time;\n} App;\n\nvoid app_init(App *app, const Config *cfg);\nvoid app_free(App *app);\nvoid app_toggle_seconds(App *app);\nvoid app_toggle_date(App *app);\nvoid app_grow(App *app);\nvoid app_shrink(App *app);\nvoid app_refresh_widgets(App *app, bool force);\nbool app_tick(App *app);\nvoid app_draw(App *app, bool full_clear);\n\nvoid app_prompt_start(App *app);\nvoid app_prompt_start_conversation(App *app);\nbool app_prompt_handle_key(App *app, int key);\n\nvoid app_calculate_widget_widths(int total_width, int widget_count,\n                                 const WidgetRuntime *widgets, int *out_widths);\n\n#endif /* ECLOCK_APP_H */\n",
+  "effect_scope": "workspace",
+  "encoding": "utf-8",
+  "path": "include/app.h",
+  "source_path": "include/app.h",
+  "ts": "2026-12-22T19:46:56Z"
+}

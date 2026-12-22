@@ -34,8 +34,17 @@ typedef struct {
     uint64_t timeout_secs;
 } WidgetConfig;
 
+/* Place used for sunrise and sunset. Empty means 06:00 and 18:00,
+ * with simulated clouds and no network access. */
+typedef struct {
+    char city[128];
+    bool weather;
+    bool animations;
+} SkyConfig;
+
 typedef struct {
     ClockConfig clock;
+    SkyConfig sky;
     SecurityConfig security;
     WidgetConfig widgets[ECLOCK_MAX_WIDGETS];
     int widget_count;

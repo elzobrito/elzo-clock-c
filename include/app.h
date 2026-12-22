@@ -11,6 +11,20 @@ typedef struct {
     WidgetRuntime widgets[ECLOCK_MAX_WIDGETS];
     int widget_count;
 
+    /* Asks for the coordinates of the city and its weather in the background */
+    WidgetRuntime locator;
+    bool has_locator;
+    bool has_place;
+    double latitude, longitude;
+    time_t weather_time;
+    int forecast_cover, forecast_rain;
+    double temperature;
+
+    /* What the header is showing now */
+    int cover, rain;
+    long long last_ease, last_frame;
+    bool stars_out;
+
     bool show_seconds;
     bool show_date;
     int size;
@@ -35,6 +49,9 @@ void app_grow(App *app);
 void app_shrink(App *app);
 void app_refresh_widgets(App *app, bool force);
 bool app_tick(App *app);
+bool app_read_sky(App *app, const char *text);
+bool app_frame_due(const App *app);
+int app_frame_wait(const App *app);
 void app_draw(App *app, bool full_clear);
 
 void app_prompt_start(App *app);

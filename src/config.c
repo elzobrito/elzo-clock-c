@@ -30,6 +30,10 @@ void config_default(Config *cfg) {
     safe_strncpy(cfg->clock.color, "serra-lunar", sizeof(cfg->clock.color));
     safe_strncpy(cfg->clock.language, "pt-BR", sizeof(cfg->clock.language));
 
+    /* Sky */
+    cfg->sky.weather = true;
+    cfg->sky.animations = true;
+
     /* Security */
     cfg->security.allow_shell_command = true;
     cfg->security.allowlist_count = 0;
@@ -111,6 +115,11 @@ static const char *DEFAULT_CONFIG_CONTENT =
     "size = 2\n"
     "color = \"serra-lunar\"\n"
     "language = \"pt-BR\" # pt-BR ou en\n\n"
+    "# Com a cidade, o sol e o tempo no céu são reais (consulta o Open-Meteo).\n"
+    "# [sky]\n"
+    "# city = \"São Paulo, SP\"\n"
+    "# weather = true      # false: usa a rede só para achar a cidade\n"
+    "# animations = true   # false: nuvens paradas, sem chuva nem estrelas piscando\n\n"
     "[security]\n"
     "allow_shell_command = true\n"
     "# widget_allowlist = [\"eclock-esaa\", \"eclock-gcal\", \"eclock-topics\"]\n"
@@ -234,6 +243,20 @@ int config_load(Config *cfg, const char *custom_path) {
             safe_strncpy(cfg->clock.language, d.u.s, sizeof(cfg->clock.language));
             free(d.u.s);
         }
+    }
+
+    /* Parse [sky] */
+    toml_table_t *sky_tbl = toml_table_in(root, "sky");
+    if (sky_tbl) {
+        toml_datum_t d = toml_string_in(sky_tbl, "city");
+        if (d.ok) {
+            safe_strncpy(cfg->sky.city, d.u.s, sizeof(cfg->sky.city));
+            free(d.u.s);
+        }
+        d = toml_bool_in(sky_tbl, "weather");
+        if (d.ok) cfg->sky.weather = d.u.b;
+        d = toml_bool_in(sky_tbl, "animations");
+        if (d.ok) cfg->sky.animations = d.u.b;
     }
 
     /* Parse [security] */

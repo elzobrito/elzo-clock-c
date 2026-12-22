@@ -18,6 +18,7 @@ void test_privacy_mode_agenda_masking(void);
 /* Declared in test_config.c */
 void test_parses_valid_config(void);
 void test_restricted_perms(void);
+void test_sky_city(void);
 void test_cli_options_parse_and_validate(void);
 void test_resolve_esaa_path(void);
 void test_config_save_esaa_path(void);
@@ -38,6 +39,14 @@ void test_prompt_utf8_backspace(void);
 void test_private_agenda_text(void);
 void test_terminal_frame_diff(void);
 void test_sky_cycle(void);
+void test_sky_path(void);
+void test_sun_times(void);
+void test_sky_transitions(void);
+void test_moon_phase(void);
+void test_moon_shape(void);
+void test_clouds_and_meteors(void);
+void test_read_sky(void);
+void test_frame_rate(void);
 
 int main(void) {
     printf("========================================\n");
@@ -58,6 +67,7 @@ int main(void) {
     /* Config */
     RUN_TEST(test_parses_valid_config);
     RUN_TEST(test_restricted_perms);
+    RUN_TEST(test_sky_city);
     RUN_TEST(test_cli_options_parse_and_validate);
     RUN_TEST(test_resolve_esaa_path);
     RUN_TEST(test_config_save_esaa_path);
@@ -71,6 +81,14 @@ int main(void) {
 
     /* Layout */
     RUN_TEST(test_sky_cycle);
+    RUN_TEST(test_sky_path);
+    RUN_TEST(test_sun_times);
+    RUN_TEST(test_sky_transitions);
+    RUN_TEST(test_moon_phase);
+    RUN_TEST(test_moon_shape);
+    RUN_TEST(test_clouds_and_meteors);
+    RUN_TEST(test_read_sky);
+    RUN_TEST(test_frame_rate);
     RUN_TEST(test_terminal_frame_diff);
     RUN_TEST(test_private_agenda_text);
     RUN_TEST(test_prompt_utf8_backspace);

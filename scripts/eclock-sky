@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Coordenadas e tempo atual da cidade para o céu do eclock.
+
+Uso: eclock-sky "São Paulo, SP, Brasil" [--no-weather]
+
+Usa o serviço gratuito Open-Meteo, sem chave. As coordenadas são consultadas
+uma única vez e o tempo, no máximo a cada 10 minutos. Ambos ficam em
+~/.cache/elzo-clock, para que o relógio funcione sem internet.
+Dados: Open-Meteo (CC BY 4.0) e GeoNames.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import sys
+import tempfile
+import time
+import unicodedata
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+URL = "https://geocoding-api.open-meteo.com/v1/search"
+WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
+FRESH = 10 * 60
+EXPIRED = 3 * 3600
+
+# Intensidade da chuva por código WMO. Neve e neblina aparecem só como nuvens.
+RAIN = {51: 25, 53: 35, 55: 50, 56: 25, 57: 50, 61: 40, 63: 65, 65: 100, 66: 40, 67: 100,
+        80: 45, 81: 70, 82: 100, 95: 85, 96: 100, 99: 100}
+
+
+def plain(text: str) -> str:
+    text = unicodedata.normalize("NFKD", text)
+    return " ".join("".join(c for c in text if not unicodedata.combining(c)).lower().split())
+
+
+def cache_path(name: str = "location.json") -> Path:
+    base = os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache"
+    return Path(base) / "elzo-clock" / name
+
+
+def number(value: object) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and math.isfinite(value)
+
+
+def valid(place: object) -> bool:
+    if not isinstance(place, dict):
+        return False
+    lat, lon = place.get("latitude"), place.get("longitude")
+    return number(lat) and number(lon) and abs(lat) <= 90 and abs(lon) <= 180
+
+
+def read_cache(city: str) -> dict | None:
+    try:
+        data = json.loads(cache_path().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    return data if valid(data) and data.get("query") == plain(city) else None
+
+
+def write_cache(place: dict, name: str = "location.json") -> None:
+    path = cache_path(name)
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    fd, temp = tempfile.mkstemp(dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as out:
+            json.dump(place, out, ensure_ascii=False)
+        os.replace(temp, path)
+    except OSError:
+        os.unlink(temp)
+        raise
+
+
+def fetch(url: str, query: dict) -> dict:
+    request = urllib.request.Request(f"{url}?{urllib.parse.urlencode(query)}",
+                                     headers={"User-Agent": "eclock"})
+    with urllib.request.urlopen(request, timeout=8) as response:
+        data = json.load(response)
+    if not isinstance(data, dict):
+        raise ValueError("resposta inesperada")
+    return data
+
+
+def search(name: str) -> list[dict]:
+    data = fetch(URL, {"name": name, "count": 10, "language": "pt", "format": "json"})
+    return [r for r in data.get("results") or [] if valid(r)]
+
+
+def usable(weather: object, place: dict, now: float, limit: int) -> bool:
+    return (isinstance(weather, dict)
+            and weather.get("place") == [place["latitude"], place["longitude"]]
+            and all(number(weather.get(k)) for k in ("time", "cover", "rain", "temperature"))
+            and 0 <= now - weather["time"] < limit)
+
+
+def read_weather(place: dict) -> dict | None:
+    """Tempo atual, ou o último conhecido enquanto ainda valer."""
+    try:
+        cached = json.loads(cache_path("weather.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        cached = None
+    now = time.time()
+    if usable(cached, place, now, FRESH):
+        return cached
+    try:
+        current = fetch(WEATHER_URL, {
+            "latitude": place["latitude"], "longitude": place["longitude"],
+            "current": "temperature_2m,cloud_cover,weather_code"}).get("current")
+        if not isinstance(current, dict) or not all(
+                number(current.get(k)) for k in ("temperature_2m", "cloud_cover", "weather_code")):
+            raise ValueError("previsão incompleta")
+        weather = {"place": [place["latitude"], place["longitude"]], "time": int(now),
+                   "cover": max(0, min(100, round(current["cloud_cover"]))),
+                   "rain": RAIN.get(int(current["weather_code"]), 0),
+                   "temperature": current["temperature_2m"]}
+    except (OSError, ValueError):
+        return cached if usable(cached, place, now, EXPIRED) else None
+    try:
+        write_cache(weather, "weather.json")
+    except OSError:
+        pass
+    return weather
+
+
+def locate(city: str) -> dict | None:
+    """Aceita "Cidade", "Cidade, UF", "Cidade, País" ou "Cidade, UF, País"."""
+    parts = [p.strip() for p in city.split(",") if p.strip()]
+    if not parts:
+        return None
+    # O serviço considera só um qualificador, então o país é conferido aqui.
+    found = search(", ".join(parts[:2]))
+    if len(parts) > 2:
+        country = plain(parts[-1])
+        found = [r for r in found
+                 if country in (plain(r.get("country", "")), plain(r.get("country_code", "")))] or found
+    if not found:
+        return None
+    # Duas casas bastam para o sol (cerca de 1 km) e não expõem um endereço.
+    return {"query": plain(city), "name": found[0].get("name", parts[0]),
+            "latitude": round(found[0]["latitude"], 2), "longitude": round(found[0]["longitude"], 2)}
+
+
+def main(argv: list[str]) -> int:
+    city = " ".join(a for a in argv if a != "--no-weather").strip()
+    if not city:
+        print("erro: informe a cidade")
+        return 2
+    place = read_cache(city)
+    if not place:
+        try:
+            place = locate(city)
+        except (OSError, ValueError) as error:
+            print(f"erro: sem acesso ao serviço de localização ({error})")
+            return 1
+        if not place:
+            print(f"erro: cidade não encontrada: {city}")
+            return 1
+        try:
+            write_cache(place)
+        except OSError:
+            pass  # sem cache, a próxima execução consulta de novo
+    print(f"geo {place['latitude']:.2f} {place['longitude']:.2f}")
+    weather = None if "--no-weather" in argv else read_weather(place)
+    if weather:
+        print(f"weather {int(weather['time'])} {weather['cover']} {weather['rain']} {weather['temperature']:.1f}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

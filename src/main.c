@@ -63,7 +63,7 @@ int main(int argc, char **argv) {
         }
 
         time_t now_sec = time(NULL);
-        if (now_sec != last_drawn_sec) {
+        if (now_sec != last_drawn_sec || app_frame_due(&app)) {
             needs_redraw = true;
         }
 
@@ -74,7 +74,7 @@ int main(int argc, char **argv) {
             full_clear = false;
         }
 
-        int key = terminal_poll_key(100);
+        int key = terminal_poll_key(app_frame_wait(&app));
         if (key == ECLOCK_KEY_RESIZE) {
             needs_redraw = true;
             full_clear = true;

@@ -1,0 +1,13 @@
+{
+  "after_sha256": "4e1a8194a14b595691deb9c60f45c9b75534914beddbe3c6144a6ac8f21bb537",
+  "artifact_id": "ART-4e1a8194a14b595691deb9c60f45c9b75534914beddbe3c6144a6ac8f21bb537",
+  "artifact_sha256": "b94ce11cca1660290f113a995cfcbabde98bcc62c0d4994ffba2b3934df46760",
+  "before_sha256": "9d7d125a48087e57d61b3c10bcde5d534e4f7d926ec8e10861940644ae594d9f",
+  "bytes": 1489,
+  "content": "CC ?= gcc\nCFLAGS ?= -std=c99 -Wall -Wextra -pedantic -O2\nCPPFLAGS = -Iinclude -Ivendor/tomlc99 -D_POSIX_C_SOURCE=200809L -D_DEFAULT_SOURCE -D_GNU_SOURCE\nLDFLAGS ?=\nLDLIBS = -lpthread -lm\n\nifeq ($(ASAN),1)\n    CFLAGS += -fsanitize=address,undefined -g\n    LDFLAGS += -fsanitize=address,undefined\nendif\n\nifeq ($(DEBUG),1)\n    CFLAGS += -g -O0\nendif\n\nSRCS = src/main.c \\\n       src/terminal.c \\\n       src/clock_digits.c \\\n       src/theme.c \\\n       src/sun.c \\\n       src/config.c \\\n       src/sanitize.c \\\n       src/widgets.c \\\n       src/app.c \\\n       vendor/tomlc99/toml.c\n\nOBJS = $(patsubst src/%.c,obj/%.o,$(filter src/%,$(SRCS))) obj/vendor_toml.o\nTARGET = bin/eclock\n\nTEST_SRCS = tests/test_runner.c \\\n            tests/test_clock_digits.c \\\n            tests/test_sanitize.c \\\n            tests/test_config.c \\\n            tests/test_layout.c\n\nTEST_OBJS = $(patsubst tests/%.c,obj/tests/%.o,$(TEST_SRCS))\nTEST_TARGET = bin/test_runner\n\n.PHONY: all clean test\n\nall: $(TARGET)\n\n$(TARGET): $(OBJS) | bin\n\t$(CC) $(LDFLAGS) -o $@ $(OBJS) $(LDLIBS)\n\nobj/%.o: src/%.c | obj\n\t$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@\n\nobj/vendor_toml.o: vendor/tomlc99/toml.c | obj\n\t$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@\n\nbin obj obj/tests:\n\tmkdir -p $@\n\ntest: $(TEST_TARGET)\n\t@./$(TEST_TARGET)\n\n$(TEST_TARGET): $(filter-out obj/main.o,$(OBJS)) $(TEST_OBJS) | bin\n\t$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS)\n\nobj/tests/%.o: tests/%.c | obj/tests\n\t$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@\n\nclean:\n\trm -rf obj bin\n",
+  "effect_scope": "workspace",
+  "encoding": "utf-8",
+  "path": "Makefile",
+  "source_path": "Makefile",
+  "ts": "2026-12-22T19:46:56Z"
+}

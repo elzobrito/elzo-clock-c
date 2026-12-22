@@ -2,7 +2,7 @@ CC ?= gcc
 CFLAGS ?= -std=c99 -Wall -Wextra -pedantic -O2
 CPPFLAGS = -Iinclude -Ivendor/tomlc99 -D_POSIX_C_SOURCE=200809L -D_DEFAULT_SOURCE -D_GNU_SOURCE
 LDFLAGS ?=
-LDLIBS = -lpthread
+LDLIBS = -lpthread -lm
 
 ifeq ($(ASAN),1)
     CFLAGS += -fsanitize=address,undefined -g
@@ -17,6 +17,8 @@ SRCS = src/main.c \
        src/terminal.c \
        src/clock_digits.c \
        src/theme.c \
+       src/sun.c \
+       src/scene.c \
        src/config.c \
        src/sanitize.c \
        src/widgets.c \

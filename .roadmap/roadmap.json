@@ -7,11 +7,11 @@
     "run": {
       "run_id": "RUN-0001",
       "status": "success",
-      "last_event_seq": 308,
-      "projection_hash_sha256": "c6af586a2cf3d82eddaf2dd765cab43d406f763050c33819031ac13cf07d58f9",
+      "last_event_seq": 343,
+      "projection_hash_sha256": "c77b9484b63fe5cd9f7d9446b0973bb9c297beb029384fe2a6caca7139921fea",
       "verify_status": "ok"
     },
-    "updated_at": "2026-12-22T11:55:34Z"
+    "updated_at": "2026-12-22T20:06:53Z"
   },
   "project": {
     "name": "esaa-core",
@@ -994,14 +994,430 @@
         ]
       },
       "completed_at": "2026-12-22T11:55:34Z"
+    },
+    {
+      "task_id": "ECLOCK-TRAJETORIA",
+      "task_kind": "impl",
+      "title": "Sol e lua percorrendo o céu do Serra Lunar",
+      "description": "Pedido direto do usuário: somente na área do relógio, mover sol e lua em arco conforme a hora local, simulando dia e noite. Não alterar painéis, rodapé, scripts, src/config.c nem o ajuste de timeout pendente. Validar em cópia isolada. Sem commit, push ou instalação.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [
+        "src/app.c",
+        "src/display.h",
+        "tests/test_layout.c",
+        "tests/test_runner.c"
+      ],
+      "outputs": {
+        "files": [
+          "src/app.c",
+          "src/display.h",
+          "tests/test_layout.c",
+          "tests/test_runner.c"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "feature",
+      "acceptance_criteria": [
+        "Sol nasce à esquerda às 6h, culmina ao meio-dia e se põe à direita às 18h; a lua repete o arco das 18h às 6h, ambos ocultos pelas montanhas no horizonte.",
+        "Hora e data legíveis quando o astro passa atrás; testes C e capturas em vários horários."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T19:22:00Z",
+      "verification": {
+        "checks": [
+          "AC1:note:test_sky_path percorre cada segundo do arco. Quadros renderizados em 238x45 e 100x30 em vários horários mostram nascer, culminação e ocaso atrás das montanhas.",
+          "AC2:note:28/28 testes C (também ASan+UBSan), pytest 9/9, 11 tamanhos de 1x1 a 400x120 sem escrita fora da tela, 198 quadros incrementais iguais aos completos, painéis idênticos ao original em 24 horários."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-RELEASE-TRAJETORIA",
+      "task_kind": "impl",
+      "title": "Instalar eclock com trajetória do sol e da lua",
+      "description": "Autorizado pelo usuário: compilar e substituir atomicamente ~/.local/bin/eclock, com backup em ~/.local/state/elzo-clock. Inclui ECLOCK-TRAJETORIA, ainda em review. Sem alterar scripts instalados, configuração, commit ou push.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Binário instalado idêntico ao build testado, com backup do anterior e execução validada em PTY."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T19:25:55Z",
+      "verification": {
+        "checks": [
+          "AC1:note:cmp idêntico entre bin/eclock e ~/.local/bin/eclock (sha256 ac577467...), 28/28 testes C; backup verificado em ~/.local/state/elzo-clock/eclock-edbc04c9.SOpY5q.",
+          "AC1:note:Binário instalado executado em PTY 238x45 com configuração temporária, desenhou o tema e o astro, saiu com q, código 0 e tela restaurada."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-LUZ-REAL",
+      "task_kind": "impl",
+      "title": "Cores graduais e horário real do sol pela cidade",
+      "description": "Etapa 1 do plano aprovado: [sky] city no config.toml, coordenadas obtidas uma vez no Open-Meteo e guardadas em cache, nascer e pôr do sol calculados offline, transição gradual do céu com troca de texto no empate de contraste. Sem internet ou cidade, usar 6h e 18h. Preservar o ajuste de timeout pendente em src/config.c. Sem commit ou push.",
+      "status": "todo",
+      "depends_on": [],
+      "targets": [
+        "src/app.c",
+        "src/config.c",
+        "src/display.h",
+        "src/sun.c",
+        "include/sun.h",
+        "include/app.h",
+        "include/config.h",
+        "scripts/eclock-sky",
+        "scripts/test_eclock_sky.py",
+        "tests/test_layout.c",
+        "tests/test_runner.c",
+        "tests/test_config.c",
+        "Makefile",
+        "README.md"
+      ],
+      "outputs": {
+        "files": [
+          "src/app.c",
+          "src/config.c",
+          "src/display.h",
+          "src/sun.c",
+          "include/sun.h",
+          "include/app.h",
+          "include/config.h",
+          "scripts/eclock-sky",
+          "scripts/test_eclock_sky.py",
+          "tests/test_layout.c",
+          "tests/test_runner.c",
+          "tests/test_config.c",
+          "Makefile",
+          "README.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "feature",
+      "acceptance_criteria": [
+        "Nascer e pôr do sol de São Paulo corretos em poucos minutos, sem rede após a primeira consulta.",
+        "Céu sem saltos de cor e hora legível durante as transições; falha de rede ou cidade ausente mantém 6h e 18h."
+      ],
+      "superseded_by": [
+        "ECLOCK-LUZ-REAL-2"
+      ]
+    },
+    {
+      "task_id": "ECLOCK-LUZ-REAL-2",
+      "task_kind": "impl",
+      "title": "Cores graduais e horário real do sol pela cidade",
+      "description": "Substitui ECLOCK-LUZ-REAL, barrada pelo limite de escrita. O usuário autorizou em conversa, em 2026-12-22, escrever nestes seis arquivos além de src e tests: include/app.h include/config.h Makefile README.md scripts/eclock-sky scripts/test_eclock_sky.py. Etapa 1 do plano: [sky] city, coordenadas consultadas uma vez no Open-Meteo, sol calculado offline, transição gradual do céu. Preserva o ajuste de timeout pendente em src/config.c. Sem commit ou push.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [
+        "src/app.c",
+        "src/config.c",
+        "src/display.h",
+        "src/sun.c",
+        "src/sun.h",
+        "tests/test_layout.c",
+        "tests/test_runner.c",
+        "tests/test_config.c",
+        "include/app.h",
+        "include/config.h",
+        "Makefile",
+        "README.md",
+        "scripts/eclock-sky",
+        "scripts/test_eclock_sky.py"
+      ],
+      "outputs": {
+        "files": [
+          "src/app.c",
+          "src/config.c",
+          "src/display.h",
+          "src/sun.c",
+          "src/sun.h",
+          "tests/test_layout.c",
+          "tests/test_runner.c",
+          "tests/test_config.c",
+          "include/app.h",
+          "include/config.h",
+          "Makefile",
+          "README.md",
+          "scripts/eclock-sky",
+          "scripts/test_eclock_sky.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "include/app.h",
+        "include/config.h",
+        "Makefile",
+        "README.md",
+        "scripts/eclock-sky",
+        "scripts/test_eclock_sky.py"
+      ],
+      "task_type": "feature",
+      "acceptance_criteria": [
+        "Nascer e pôr do sol de São Paulo corretos em poucos minutos, sem rede após a primeira consulta.",
+        "Céu sem saltos de cor e hora legível nas transições; falha de rede ou cidade ausente mantém 6h e 18h."
+      ],
+      "supersedes": [
+        "ECLOCK-LUZ-REAL"
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T19:46:56Z",
+      "verification": {
+        "checks": [
+          "AC1:note:São Paulo 2026-12-22 calculado 5:17 e 18:53, igual ao Open-Meteo; 21/06 a até 1 min. Consulta única, cache relido com a rede bloqueada.",
+          "AC2:note:31/31 testes C (também ASan+UBSan), pytest 16/16. Céu sem salto acima de 2% entre segundos; contraste mínimo da hora 2,97:1 em varredura de 2 em 2 min. PTY com rede, sem rede, sem cidade e sem helper: saída 0."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-RELEASE-LUZ",
+      "task_kind": "impl",
+      "title": "Instalar etapa 1 do céu e configurar São Paulo",
+      "description": "Conforme combinado com o usuário: instalar bin/eclock e scripts/eclock-sky em ~/.local/bin e acrescentar [sky] city = São Paulo, SP, Brasil em ~/.config/elzo-clock/config.toml, com backups em ~/.local/state/elzo-clock. Marcar eclock-sky como executável. Sem alterar outros scripts, commit ou push.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Binário idêntico ao build testado, backups conferidos e cidade localizada."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T19:47:08Z",
+      "verification": {
+        "checks": [
+          "AC1:note:cmp idêntico para eclock e eclock-sky, 31/31 testes, backups conferidos (eclock-ac577467.Euzc03, config-mfodu2).",
+          "AC1:note:Cidade localizada em -23.55 -46.64 e guardada em cache; binário instalado abriu e saiu com código 0 em PTY com configuração temporária."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-CEU-VIVO",
+      "task_kind": "impl",
+      "title": "Lua com fases, nuvens, estrelas e tempo real no céu",
+      "description": "Etapas 2 a 5 do plano aprovado em conversa. Em 2026-12-22 o usuário autorizou estes seis arquivos fora de src e tests e depois pediu para seguir com todas as tarefas do plano: include/app.h include/config.h Makefile README.md scripts/eclock-sky scripts/test_eclock_sky.py. Fase real da lua, nuvens simuladas, estrelas piscando e cadentes, previsão Open-Meteo controlando nuvens, chuva e temperatura, com reserva simulada sem internet e opção de desligar animações. Preserva o timeout pendente em src/config.c. Sem commit ou push.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [
+        "src/app.c",
+        "src/main.c",
+        "src/config.c",
+        "src/display.h",
+        "src/sun.c",
+        "src/sun.h",
+        "src/scene.c",
+        "src/scene.h",
+        "tests/test_layout.c",
+        "tests/test_runner.c",
+        "tests/test_config.c",
+        "include/app.h",
+        "include/config.h",
+        "Makefile",
+        "README.md",
+        "scripts/eclock-sky",
+        "scripts/test_eclock_sky.py"
+      ],
+      "outputs": {
+        "files": [
+          "src/app.c",
+          "src/main.c",
+          "src/config.c",
+          "src/display.h",
+          "src/sun.c",
+          "src/sun.h",
+          "src/scene.c",
+          "src/scene.h",
+          "tests/test_layout.c",
+          "tests/test_runner.c",
+          "tests/test_config.c",
+          "include/app.h",
+          "include/config.h",
+          "Makefile",
+          "README.md",
+          "scripts/eclock-sky",
+          "scripts/test_eclock_sky.py"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "include/app.h",
+        "include/config.h",
+        "Makefile",
+        "README.md",
+        "scripts/eclock-sky",
+        "scripts/test_eclock_sky.py"
+      ],
+      "task_type": "feature",
+      "acceptance_criteria": [
+        "Fase da lua correta, com orientação do hemisfério, e hora legível com lua ou nuvens atrás.",
+        "Nuvens e estrelas funcionam sem rede; previsão vencida em 3 horas volta à simulação; chuva só com previsão.",
+        "Atualização incremental leve e animações desligáveis."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T19:52:09Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Fase conferida com 4 instantes publicados, lado iluminado testado nos dois hemisférios. Contraste mínimo da hora 2,6:1 em varredura de 24 h com 0, 50 e 100 por cento de nuvens, menor só onde uma gota cruza o dígito.",
+          "AC2:note:pytest 23/23 cobre cache, validade de 3 h, falta de rede e resposta inválida. PTY sob ASan+UBSan com rede, sem rede, sem cidade, sem helper e weather=false: saída 0.",
+          "AC3:note:35/35 testes C, também com ASan+UBSan. Média de 0,6 a 0,8 KB/s sem chuva e 33 KB/s com chuva forte, 2 ms por quadro; animations=false testado. Quadros incrementais iguais aos completos."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-RELEASE-CEU",
+      "task_kind": "impl",
+      "title": "Instalar o céu completo do Serra Lunar",
+      "description": "Pedido do usuário para seguir até a conclusão do plano: instalar bin/eclock e scripts/eclock-sky em ~/.local/bin com backups em ~/.local/state/elzo-clock. Sem alterar configuração, outros scripts, commit ou push.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Arquivos idênticos aos testados, backups conferidos e execução validada em PTY."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T19:57:21Z",
+      "verification": {
+        "checks": [
+          "AC1:note:cmp idêntico para eclock e eclock-sky, 35/35 testes, backups conferidos.",
+          "AC1:note:Binário instalado rodou em PTY com configuração temporária, mostrou a temperatura e saiu com código 0."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-FPS",
+      "task_kind": "impl",
+      "title": "Chuva a 10 FPS e estrela cadente a 20 FPS",
+      "description": "Aprovado pelo usuário em conversa em 2026-12-22. Ajustar somente o ritmo de quadros; cena parada continua em 1 FPS. include/app.h e README.md já constam entre os arquivos liberados pelo usuário para este plano. Sem commit ou push.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [
+        "src/app.c",
+        "src/main.c",
+        "tests/test_layout.c",
+        "tests/test_runner.c",
+        "include/app.h",
+        "README.md"
+      ],
+      "outputs": {
+        "files": [
+          "src/app.c",
+          "src/main.c",
+          "tests/test_layout.c",
+          "tests/test_runner.c",
+          "include/app.h",
+          "README.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "include/app.h",
+        "README.md"
+      ],
+      "task_type": "feature",
+      "acceptance_criteria": [
+        "FPS medido no programa: 1 parado, cerca de 10 com chuva e cerca de 20 durante a estrela cadente."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T20:03:45Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Medido em PTY 238x45: 1,0 FPS parado, 9,9 com chuva forte (3,5% de CPU, 69 KB/s) e 19,2 durante a estrela cadente.",
+          "AC1:note:36/36 testes C, também com ASan+UBSan; execução completa com saída 0."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-RELEASE-FPS",
+      "task_kind": "impl",
+      "title": "Instalar ajuste de FPS",
+      "description": "Aprovado pelo usuário: instalar bin/eclock em ~/.local/bin com backup em ~/.local/state/elzo-clock. Sem mudar scripts ou configuração, commit ou push.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Binário idêntico ao testado e backup conferido."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T20:05:41Z",
+      "verification": {
+        "checks": [
+          "AC1:note:cmp idêntico, 36/36 testes, backup eclock-68d65935.WoQ4bI conferido.",
+          "AC1:note:Binário instalado executado em PTY, saída 0."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-GIT-CEU",
+      "task_kind": "impl",
+      "title": "Commits separados do timeout e do céu do Serra Lunar",
+      "description": "Pedido do usuário em 2026-12-22: gravar em commits locais separados o ajuste de timeout de HF-ESAA-WIDGET-TIMEOUT-20261117 e as etapas do céu. Validar cada árvore em cópia isolada. Sem push.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Cada commit compila e passa nos testes sozinho; o commit do timeout contém somente esse ajuste."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T20:06:33Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Árvore do timeout isolada: 27/27 testes C e pytest 9/9, só scripts/eclock-esaa e src/config.c. Árvore completa: 36/36 e 23/23.",
+          "AC1:note:Busca por padrões comuns de segredos no diff sem ocorrências. Commits locais, sem push."
+        ]
+      }
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 32
+      "done": 32,
+      "review": 9,
+      "todo": 1
     },
     "by_kind": {
-      "impl": 27,
+      "impl": 37,
       "qa": 3,
       "spec": 2
     }

@@ -1,0 +1,13 @@
+{
+  "after_sha256": "7cecc0077a20a364c22872292a4e8bf81208f9c116d389c070baaaae7bf4abc5",
+  "artifact_id": "ART-7cecc0077a20a364c22872292a4e8bf81208f9c116d389c070baaaae7bf4abc5",
+  "artifact_sha256": "fcc79d426d151ed707011496d51eec65b3ea658baca4a29003bbea1e1e628f33",
+  "before_sha256": "39b93126ffaedb22068c11215d573c1c793c08b197798ad766f5de005f219b5b",
+  "bytes": 2124,
+  "content": "#ifndef ECLOCK_CONFIG_H\n#define ECLOCK_CONFIG_H\n\n#include <stdbool.h>\n#include <stdint.h>\n#include <stddef.h>\n\n#define ECLOCK_MAX_WIDGET_ARGV 16\n#define ECLOCK_MAX_WIDGETS     16\n#define ECLOCK_MAX_ALLOWLIST   32\n\ntypedef struct {\n    bool show_date;\n    bool show_seconds;\n    int size;\n    char color[32];\n    char language[16];\n} ClockConfig;\n\ntypedef struct {\n    bool allow_shell_command;\n    char allowlist[ECLOCK_MAX_ALLOWLIST][64];\n    int allowlist_count;\n    bool redact_widget_output;\n    bool privacy_mode;\n} SecurityConfig;\n\ntypedef struct {\n    char title[64];\n    char *argv[ECLOCK_MAX_WIDGET_ARGV];\n    int argc;\n    char *command;\n    uint64_t refresh_secs;\n    uint64_t timeout_secs;\n} WidgetConfig;\n\n/* Place used for sunrise and sunset. Empty means 06:00 and 18:00. */\ntypedef struct {\n    char city[128];\n} SkyConfig;\n\ntypedef struct {\n    ClockConfig clock;\n    SkyConfig sky;\n    SecurityConfig security;\n    WidgetConfig widgets[ECLOCK_MAX_WIDGETS];\n    int widget_count;\n    char config_path[512];\n} Config;\n\ntypedef struct {\n    char esaa_root[512];\n    bool has_esaa_root;\n    char conv_root[512];\n    bool has_conv_root;\n    bool show_help;\n} CliOptions;\n\nvoid config_default(Config *cfg);\nint config_get_path(char *out_path, size_t max_len);\nint config_create_default_file(const char *path);\nint config_load(Config *cfg, const char *custom_path);\nvoid config_free(Config *cfg);\n\nint cli_parse(int argc, char **argv, CliOptions *opts, char *err_msg, size_t err_len);\nint cli_apply_esaa_root(Config *cfg, const char *root_path, char *err_msg, size_t err_len);\nint cli_apply_conv_root(Config *cfg, const char *root_path, char *err_msg, size_t err_len);\nconst char *cli_usage(void);\n\nint resolve_esaa_path(const char *input, char *out_canonical, size_t max_len, char *err_msg, size_t err_len);\nint config_save_esaa_path(const char *config_path, const char *new_path);\n\nint resolve_conversation_path(const char *input, char *out_canonical, size_t max_len, char *err_msg, size_t err_len);\nint config_save_conversation_path(const char *config_path, const char *new_path);\n\n#endif /* ECLOCK_CONFIG_H */\n",
+  "effect_scope": "workspace",
+  "encoding": "utf-8",
+  "path": "include/config.h",
+  "source_path": "include/config.h",
+  "ts": "2026-12-22T19:46:56Z"
+}

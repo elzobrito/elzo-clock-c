@@ -1,0 +1,13 @@
+{
+  "after_sha256": "8917b18d3a7a0c720eedf6ed234ad65642e7d81b5d9f6ae143b80a7f73cdccdc",
+  "artifact_id": "ART-8917b18d3a7a0c720eedf6ed234ad65642e7d81b5d9f6ae143b80a7f73cdccdc",
+  "artifact_sha256": "9871e73048a64dc5a95ab9411d5a495920e63abeed0bdd82684be4686b1deaa0",
+  "before_sha256": null,
+  "bytes": 785,
+  "content": "#ifndef ECLOCK_SUN_H\n#define ECLOCK_SUN_H\n\n#include <time.h>\n#include <stdbool.h>\n\n/* Seconds after local midnight. May fall outside 0..86399 when the\n * computer's time zone does not match the place. */\ntypedef struct {\n    int rise, set;\n} SunTimes;\n\ntypedef enum { NIGHT, DAWN, DAY, DUSK } SkyPhase;\n\n/* The sky fades from one phase to the next. mix is the percentage of \"to\". */\ntypedef struct {\n    SkyPhase from, to;\n    int mix;\n    bool sun;             /* which body is up */\n    int elapsed, length;  /* progress of its arc, in seconds */\n} Sky;\n\n/* Used until a place is known. */\n#define SUN_TIMES_DEFAULT ((SunTimes){6 * 3600, 18 * 3600})\n\nSunTimes sun_times(double latitude, double longitude, time_t now);\nSky sky_at(int second, SunTimes sun);\n\n#endif /* ECLOCK_SUN_H */\n",
+  "effect_scope": "workspace",
+  "encoding": "utf-8",
+  "path": "src/sun.h",
+  "source_path": "src/sun.h",
+  "ts": "2026-12-22T19:46:56Z"
+}

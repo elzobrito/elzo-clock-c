@@ -3,6 +3,7 @@
 
 #include "clock_digits.h"
 #include "theme.h"
+#include "sun.h"
 #include "sanitize.h"
 #include <stdlib.h>
 #include <stdio.h>
@@ -73,15 +74,6 @@ static inline char *private_agenda_text(const char *line) {
     return out;
 }
 
-typedef enum { NIGHT, DAWN, DAY, DUSK } SkyPhase;
-
-/* Local civil time, independent of location services and network access. */
-static inline SkyPhase sky_phase(int hour) {
-    if (hour < 6 || hour >= 18) return NIGHT;
-    if (hour < 8) return DAWN;
-    return hour < 17 ? DAY : DUSK;
-}
-
 /* Start from the configured theme on every frame so midnight restores
  * the original colors and explicitly selected themes stay unchanged. */
 static inline Theme phase_palette(Theme t, SkyPhase phase) {
@@ -127,6 +119,23 @@ static inline Theme phase_palette(Theme t, SkyPhase phase) {
     t.footer = t.widget_body;
     t.date = t.brand_bg = t.footer_key = t.clock;
     return t;
+}
+
+/* Position of the sun or moon after part of its time above the horizon.
+ * Half of an ellipse, in cells horizontally and half cells vertically:
+ * fast near the horizon and slow overhead. y counts up from the bottom. */
+static inline void sky_path(int elapsed, int length, int cols, int margin,
+                            int low, int high, int *x, int *y) {
+    const long long half = length, p = elapsed;
+    long long u = 2 * p - half, square = half * half - u * u;
+    long long lo = 0, hi = half;
+    while (lo < hi) {
+        long long mid = (lo + hi + 1) / 2;
+        if (mid * mid <= square) lo = mid;
+        else hi = mid - 1;
+    }
+    *x = margin + (int)(p * (cols - 1 - 2 * margin) / half);
+    *y = low + (int)((high - low) * lo / half);
 }
 
 typedef struct {

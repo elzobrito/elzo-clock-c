@@ -1,0 +1,58 @@
+#ifndef ECLOCK_SCENE_H
+#define ECLOCK_SCENE_H
+
+#include "sun.h"
+#include "theme.h"
+
+#define ECLOCK_CLOUDS 10
+
+/* What the sky should show, whether forecast or simulated. */
+typedef struct {
+    int cover;            /* percent of the sky under clouds */
+    int rain;             /* percent, 0 when dry */
+    double moon;          /* 0 new, 0.25 first quarter, 0.5 full */
+    bool south;           /* mirrors the lit side of the moon */
+    bool animate;
+    long long ms;         /* milliseconds since the epoch */
+} Weather;
+
+typedef struct {
+    int x, y, w, h;       /* left column and flat base, in half cells */
+    int opacity;
+} Cloud;
+
+/* Everything needed to know the color behind any point of the header. */
+typedef struct {
+    Sky sky;
+    Weather weather;
+    int cols, height, side;
+    bool land, sun, disk, rays;
+    int x, y;                  /* center: column, half cells from the bottom */
+    int strength;              /* percent; veiled behind light digits */
+    int stars;                 /* percent visible */
+    ColorRgb light, ground[4], cloud[2];
+    Cloud clouds[ECLOCK_CLOUDS];
+    int meteor;                /* head position along its path, or -1 */
+    int meteor_x, meteor_y, meteor_dir;
+} Scene;
+
+ColorRgb mix(ColorRgb a, ColorRgb b, int percent);
+ColorRgb sky_color(Sky sky, int row, int height);
+double luminance(ColorRgb c);
+double contrast(ColorRgb a, ColorRgb b);
+ColorRgb readable(ColorRgb color, const ColorRgb *behind, int count, bool light, double target);
+bool same_color(ColorRgb a, ColorRgb b);
+Theme sky_theme(Theme base, Sky sky);
+
+int simulated_cover(long long second);
+int star_share(Sky sky);
+/* Position of the shooting star's head, or -1 while there is none. */
+int meteor_step(long long ms, unsigned *seed);
+
+Scene scene_for(Sky sky, bool sun, Weather weather, int cols, int height,
+                int clock_width, const Theme *t);
+/* Without the falling rain, which would flicker behind text. */
+ColorRgb scene_pixel(const Scene *s, int x, int y);
+void draw_sky(const Scene *s, const Theme *t);
+
+#endif /* ECLOCK_SCENE_H */

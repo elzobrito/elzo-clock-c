@@ -1,4 +1,5 @@
 #include "../src/display.h"
+#include "../src/scene.h"
 #include "terminal.h"
 #include <locale.h>
 #include <unistd.h>
@@ -169,11 +170,185 @@ void test_sky_cycle(void) {
     TEST_ASSERT(phase_palette(base, NIGHT).clock.r == base.clock.r, "original night");
     Theme blue = theme_named("blue");
     TEST_ASSERT(phase_palette(blue, DAY).clock.r == blue.clock.r, "manual theme");
-    for (int hour = 0; hour < 24; hour++) {
-        SkyPhase phase = sky_phase(hour);
-        TEST_ASSERT((phase == NIGHT) == (hour < 6 || hour >= 18), "moon only at night");
+}
+
+static int minutes_apart(int second, int hour, int minute) {
+    return abs(second - (hour * 60 + minute) * 60) / 60;
+}
+
+void test_sun_times(void) {
+    /* Published times for Sao Paulo at both solstices, and an equator check. */
+    setenv("TZ", "<-03>3", 1);
+    tzset();
+    SunTimes s = sun_times(-23.55, -46.64, 1797951600); /* 2026-12-22 12:00 */
+    TEST_ASSERT(minutes_apart(s.rise, 5, 17) <= 3 && minutes_apart(s.set, 18, 53) <= 3, "summer");
+    s = sun_times(-23.55, -46.64, 1782054000);          /* 2026-06-21 12:00 */
+    TEST_ASSERT(minutes_apart(s.rise, 6, 47) <= 3 && minutes_apart(s.set, 17, 28) <= 3, "winter");
+    SunTimes early = sun_times(-23.55, -46.64, 1782054000 - 12 * 3600 + 1);
+    SunTimes late = sun_times(-23.55, -46.64, 1782054000 + 12 * 3600 - 1);
+    TEST_ASSERT(early.rise == s.rise && late.rise == s.rise, "stable during the whole day");
+    for (int lat = -90; lat <= 90; lat += 5) {
+        s = sun_times(lat, -46.64, 1782054000);
+        TEST_ASSERT(s.set - s.rise >= 4 * 3600 - 2 && s.set - s.rise <= 20 * 3600 + 2, "polar limits");
     }
-    TEST_ASSERT(sky_phase(6) == DAWN && sky_phase(7) == DAWN, "sunrise");
-    TEST_ASSERT(sky_phase(8) == DAY && sky_phase(16) == DAY, "daylight");
-    TEST_ASSERT(sky_phase(17) == DUSK, "sunset");
+    unsetenv("TZ");
+    tzset();
+}
+
+/* Share of each phase, to check that nothing jumps between seconds. */
+static void shares(Sky s, int out[4]) {
+    memset(out, 0, 4 * sizeof(int));
+    out[s.from] += 100 - s.mix;
+    out[s.to] += s.mix;
+}
+
+void test_sky_transitions(void) {
+    SunTimes cases[] = {SUN_TIMES_DEFAULT, {5 * 3600 + 1020, 18 * 3600 + 3180},
+                        {10 * 3600, 14 * 3600}, {2 * 3600, 22 * 3600}, {20 * 3600, 32 * 3600}};
+    for (size_t c = 0; c < sizeof(cases)/sizeof(cases[0]); c++) {
+        int before[4], after[4], bodies = 0;
+        Sky last = sky_at(86399, cases[c]);
+        shares(last, before);
+        for (int t = 0; t < 86400; t++) {
+            Sky s = sky_at(t, cases[c]);
+            shares(s, after);
+            TEST_ASSERT(s.mix >= 0 && s.mix <= 100, "valid mix");
+            TEST_ASSERT(s.elapsed >= 0 && s.elapsed < s.length, "body above the horizon");
+            for (int i = 0; i < 4; i++)
+                TEST_ASSERT(abs(after[i] - before[i]) <= 2, "the sky never jumps");
+            if (s.sun != last.sun) bodies++;
+            memcpy(before, after, sizeof(before));
+            last = s;
+        }
+        TEST_ASSERT_INT_EQ(bodies, 2, "one sunrise and one sunset");
+    }
+    Sky noon = sky_at(12 * 3600, SUN_TIMES_DEFAULT), midnight = sky_at(0, SUN_TIMES_DEFAULT);
+    TEST_ASSERT(noon.sun && noon.from == DAY && !noon.mix, "day");
+    TEST_ASSERT(!midnight.sun && midnight.to == NIGHT && midnight.mix == 100, "night");
+}
+
+void test_sky_path(void) {
+    int x, y, px = 0, py = 0;
+    const int lengths[] = {4 * 3600, 12 * 3600, 20 * 3600};
+    for (int i = 0; i < 3; i++) {
+        int n = lengths[i];
+        sky_path(0, n, 200, 8, 6, 32, &x, &y);
+        TEST_ASSERT(x == 8 && y == 6, "rises on the left horizon");
+        sky_path(n / 2, n, 200, 8, 6, 32, &x, &y);
+        TEST_ASSERT((x == 99 || x == 100) && y == 32, "halfway overhead");
+        sky_path(n - 1, n, 200, 8, 6, 32, &x, &y);
+        TEST_ASSERT(x >= 190 && x <= 191 && y == 6, "sets on the right horizon");
+        for (int s = 0; s < n; s++) {
+            sky_path(s, n, 200, 8, 6, 32, &x, &y);
+            TEST_ASSERT(x >= 8 && x <= 191 && y >= 6 && y <= 32, "inside the sky");
+            if (s) {
+                TEST_ASSERT(x == px || x == px + 1, "steady movement to the right");
+                TEST_ASSERT(s <= n / 2 ? y >= py : y <= py, "rises, then sets");
+            }
+            px = x;
+            py = y;
+        }
+    }
+}
+
+void test_moon_phase(void) {
+    /* Published instants (UTC): full 2026-12-24 01:28, new 2024-04-08 18:21,
+     * first quarter 2024-04-15 19:13, last quarter 2024-05-01 11:27. */
+    const struct { time_t when; double phase; } known[] = {
+        {1798075680, 0.5}, {1712600460, 0}, {1713208380, 0.25}, {1714562820, 0.75}};
+    for (size_t i = 0; i < sizeof(known)/sizeof(known[0]); i++) {
+        double off = moon_phase(known[i].when) - known[i].phase;
+        if (off > 0.5) off -= 1;
+        TEST_ASSERT(off < 0.006 && off > -0.006, "within a few hours");
+    }
+    for (time_t t = 0; t < 4000000000; t += 86400 * 5) {
+        double phase = moon_phase(t);
+        TEST_ASSERT(phase >= 0 && phase < 1, "phase range");
+    }
+}
+
+static int lit_side(double phase, bool south) {
+    Theme t = theme_named("serra-lunar");
+    Sky sky = sky_at(0, SUN_TIMES_DEFAULT);
+    Weather w = {.moon = phase, .south = south};
+    Scene s = scene_for(sky, false, w, 238, 20, 110, &t);
+    int left = 0, right = 0;
+    for (int dy = -5; dy <= 5; dy++)
+        for (int dx = 1; dx <= 5; dx++) {
+            left += luminance(scene_pixel(&s, s.x - dx, s.y + dy)) > 0.12;
+            right += luminance(scene_pixel(&s, s.x + dx, s.y + dy)) > 0.12;
+        }
+    if (left > 30 && right > 30) return 2;
+    return left == right ? 0 : left > right ? -1 : 1;
+}
+
+void test_moon_shape(void) {
+    TEST_ASSERT_INT_EQ(lit_side(0.5, true), 2, "full moon");
+    TEST_ASSERT_INT_EQ(lit_side(0, true), 0, "new moon");
+    TEST_ASSERT_INT_EQ(lit_side(0.25, false), 1, "first quarter, north");
+    TEST_ASSERT_INT_EQ(lit_side(0.25, true), -1, "first quarter, south");
+    TEST_ASSERT_INT_EQ(lit_side(0.75, true), 1, "last quarter, south");
+}
+
+void test_clouds_and_meteors(void) {
+    Theme t = theme_named("serra-lunar");
+    Sky sky = sky_at(12 * 3600, SUN_TIMES_DEFAULT);
+    int clear = 0, highest = 0;
+    for (long long s = 1798000000; s < 1798000000 + 60 * 86400; s += 600) {
+        int cover = simulated_cover(s);
+        TEST_ASSERT(cover >= 0 && cover <= 65, "simulated cover");
+        TEST_ASSERT(abs(simulated_cover(s + 60) - cover) <= 2, "gradual change");
+        clear += cover <= 4;
+        if (cover > highest) highest = cover;
+    }
+    TEST_ASSERT(clear > 60 * 144 / 10 && highest > 45, "both clear and cloudy periods");
+    Scene before = {0};
+    for (int i = 0; i < 40000; i++) {
+        Weather w = {.cover = 100, .animate = true, .ms = 1798000000000LL + i * 1000LL};
+        Scene s = scene_for(sky, true, w, 238, 20, 110, &t);
+        for (int k = 0; k < ECLOCK_CLOUDS; k++) {
+            const Cloud *a = &before.clouds[k], *b = &s.clouds[k];
+            TEST_ASSERT(b->y >= 0 && b->y + b->h <= 40, "cloud inside the sky");
+            bool outside = i && a->x + a->w <= 0 && b->x >= 238;
+            TEST_ASSERT(!i || a->x == b->x || a->x == b->x + 1 || outside, "drifts one column at a time");
+        }
+        before = s;
+    }
+    int seen = 0, steps = 0;
+    unsigned seed;
+    for (long long ms = 1798000200000LL; ms < 1798000200000LL + 86400000LL; ms += 100) {
+        int step = meteor_step(ms, &seed);
+        TEST_ASSERT(step >= -1 && step <= 43, "meteor path");
+        if (step >= 0 && !steps) seen++;
+        steps = step >= 0;
+    }
+    TEST_ASSERT_INT_EQ(seen, 96, "one per quarter of an hour");
+}
+
+void test_read_sky(void) {
+    App app = {0};
+    TEST_ASSERT(!app_read_sky(&app, NULL) && !app_read_sky(&app, "erro: sem acesso"), "failure");
+    TEST_ASSERT(!app.has_place && !app.weather_time, "nothing known");
+    TEST_ASSERT(app_read_sky(&app, "geo -23.55 -46.64\n"), "place only");
+    TEST_ASSERT(app.has_place && !app.weather_time, "no weather yet");
+    TEST_ASSERT(app_read_sky(&app, "geo -23.55 -46.64\nweather 1798000000 80 65 21.4\n"), "weather");
+    TEST_ASSERT(app.forecast_cover == 80 && app.forecast_rain == 65 && app.temperature > 21, "values");
+    TEST_ASSERT(!app_read_sky(&app, "geo 999 0\nweather 1798000000 180 65 21.4\n"), "out of range");
+    TEST_ASSERT(!app_read_sky(&app, "geo nan nan\nweather 1798000000 80 65 nan\n"), "not a number");
+    TEST_ASSERT(app.forecast_cover == 80 && app.latitude < -23, "previous values are kept");
+}
+
+void test_frame_rate(void) {
+    App app = {0};
+    app.rain = 50;
+    TEST_ASSERT(!app_frame_due(&app) && app_frame_wait(&app) == 100, "animations off");
+    app.config.sky.animations = true;
+    TEST_ASSERT(app_frame_due(&app) && app_frame_wait(&app) == 1, "late frame with rain");
+    struct timespec ts;
+    clock_gettime(CLOCK_REALTIME, &ts);
+    app.last_frame = ts.tv_sec * 1000LL + ts.tv_nsec / 1000000 + 5000;
+    TEST_ASSERT(!app_frame_due(&app) && app_frame_wait(&app) == 100, "clock moved back");
+    app.last_frame = 0;
+    app.rain = 0;
+    TEST_ASSERT(!app_frame_due(&app) && app_frame_wait(&app) == 100, "calm sky");
 }

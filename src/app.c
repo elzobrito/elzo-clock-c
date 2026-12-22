@@ -1,5 +1,6 @@
 #include "app.h"
 #include "display.h"
+#include "scene.h"
 #include "terminal.h"
 #include "clock_digits.h"
 #include "sanitize.h"
@@ -10,6 +11,7 @@
 #include <strings.h>
 #include <time.h>
 #include <ctype.h>
+#include <math.h>
 
 void app_init(App *app, const Config *cfg) {
     if (!app || !cfg) return;
@@ -34,6 +36,13 @@ void app_init(App *app, const Config *cfg) {
     for (int i = 0; i < cfg->widget_count; i++) {
         widget_runtime_init(&app->widgets[i], &cfg->widgets[i]);
     }
+    if (*cfg->sky.city) {
+        WidgetConfig locator = {.argv = {"eclock-sky", app->config.sky.city, "--no-weather"},
+                                .argc = cfg->sky.weather ? 2 : 3,
+                                .refresh_secs = 600, .timeout_secs = 30};
+        widget_runtime_init(&app->locator, &locator);
+        app->has_locator = true;
+    }
     app_refresh_widgets(app, true);
 }
 
@@ -42,6 +51,7 @@ void app_free(App *app) {
     for (int i = 0; i < app->widget_count; i++) {
         widget_runtime_free(&app->widgets[i]);
     }
+    if (app->has_locator) widget_runtime_free(&app->locator);
     config_free(&app->config);
 }
 
@@ -70,6 +80,104 @@ void app_refresh_widgets(App *app, bool force) {
     }
 }
 
+/* "geo" gives the place and "weather" the conditions when they are known.
+ * Every number is checked, since it comes from the network. */
+bool app_read_sky(App *app, const char *text) {
+    double lat, lon, temperature;
+    long long when;
+    int cover, rain;
+    const char *weather = text ? strstr(text, "weather ") : NULL;
+    bool changed = false;
+    if (text && sscanf(text, "geo %lf %lf", &lat, &lon) == 2 && fabs(lat) <= 90 && fabs(lon) <= 180) {
+        changed = !app->has_place;
+        app->latitude = lat;
+        app->longitude = lon;
+        app->has_place = true;
+    }
+    if (weather && sscanf(weather, "weather %lld %d %d %lf", &when, &cover, &rain, &temperature) == 4 &&
+        when > 0 && cover >= 0 && cover <= 100 && rain >= 0 && rain <= 100 && fabs(temperature) < 100) {
+        app->weather_time = (time_t)when;
+        app->forecast_cover = cover;
+        app->forecast_rain = rain;
+        app->temperature = temperature;
+        changed = true;
+    }
+    return changed;
+}
+
+/* Conditions older than three hours no longer describe the sky outside. */
+static bool has_weather(const App *app, time_t now) {
+    return app->weather_time && now - app->weather_time < 3 * 3600 && app->weather_time - now < 3600;
+}
+
+/* Update every half hour, or every ten minutes while something is missing. */
+static bool locate(App *app) {
+    if (!app->has_locator || (app->has_place && !app->config.sky.weather)) return false;
+    bool updated = false;
+    if (widget_runtime_poll(&app->locator)) {
+        updated = app_read_sky(app, app->locator.output);
+        app->locator.refresh_secs = app->has_place && time(NULL) - app->weather_time < 1800 ? 1800 : 600;
+    }
+    if (widget_runtime_needs_refresh(&app->locator)) {
+        /* Part of the program, so it is not subject to the widget allowlist. */
+        SecurityConfig own = {0};
+        widget_runtime_refresh(&app->locator, &own);
+    }
+    return updated;
+}
+
+static long long now_ms(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_REALTIME, &ts);
+    return ts.tv_sec * 1000LL + ts.tv_nsec / 1000000;
+}
+
+/* Milliseconds between frames while something moves fast, or 0 when one
+ * frame per second is enough. */
+static int frame_interval(const App *app, long long ms) {
+    unsigned seed;
+    if (!app->config.sky.animations) return 0;
+    /* The frame after a meteor burns out is drawn by the next second. */
+    if (app->stars_out && meteor_step(ms, &seed) >= 0) return 50;
+    return app->rain ? 100 : 0;
+}
+
+/* Time to wait for a key before the next frame. */
+int app_frame_wait(const App *app) {
+    long long ms = now_ms(), elapsed = ms - app->last_frame;
+    int interval = frame_interval(app, ms);
+    if (!interval || elapsed < 0) return 100;
+    return elapsed >= interval ? 1 : (int)(interval - elapsed);
+}
+
+bool app_frame_due(const App *app) {
+    long long ms = now_ms();
+    int interval = frame_interval(app, ms);
+    return interval && ms - app->last_frame >= interval;
+}
+
+/* Ease towards the target so a new forecast never makes the sky jump. */
+static int ease(int current, int target, long long elapsed_ms, bool first) {
+    int step = (int)(elapsed_ms > 60000 ? 60 : elapsed_ms / 1000);
+    if (first || abs(target - current) <= step) return target;
+    return current + (target > current ? step : -step);
+}
+
+static Weather update_weather(App *app, long long ms, bool known) {
+    int cover = known ? app->forecast_cover : simulated_cover(ms / 1000);
+    int rain = known ? app->forecast_rain : 0;
+    long long elapsed = ms - app->last_ease;
+    if (!app->last_ease || elapsed >= 1000 || elapsed < 0) {
+        if (elapsed < 0) elapsed = 1000;
+        app->cover = ease(app->cover, cover, elapsed, !app->last_ease);
+        app->rain = ease(app->rain, rain, elapsed, !app->last_ease);
+        app->last_ease = ms;
+    }
+    return (Weather){.cover = app->cover, .rain = app->rain, .moon = moon_phase(ms / 1000),
+                     .south = !app->has_place || app->latitude < 0,
+                     .animate = app->config.sky.animations, .ms = ms};
+}
+
 bool app_tick(App *app) {
     if (!app) return false;
     bool updated = false;
@@ -79,6 +187,7 @@ bool app_tick(App *app) {
         }
     }
     app_refresh_widgets(app, false);
+    if (locate(app)) updated = true;
     return updated;
 }
 
@@ -213,161 +322,112 @@ static void label(int row, int col, int width, ColorRgb color, bool bold, const 
     if (bold) terminal_set_bold(false);
 }
 
-static void centered(int row, int cols, ColorRgb color, const char *s) {
-    int width = smaller(cols, cells(s));
-    label(row, (cols - width) / 2 + 1, width, color, true, s);
-}
-
-static ColorRgb sky_color(SkyPhase phase, int row, int height) {
-    int level = 100 * row / height;
-    int glow = level * level / 100;
-    switch (phase) {
-        case DAWN: return (ColorRgb){187 + level * 2 / 3, 163 + glow / 2, 206 - level / 2};
-        case DAY:  return (ColorRgb){112 + level, 191 + level / 2, 238 + level / 10};
-        case DUSK: return (ColorRgb){67 + glow * 17 / 10, 28 + glow, 77 + glow / 4};
-        case NIGHT: break;
-    }
-    return (ColorRgb){16 + glow, 20 + glow / 2, 39 + glow};
-}
-
-/* Heights in half cells. Each ridge descends into a central valley,
- * leaving an uninterrupted background behind the clock. */
-static int ridge(int x, int span, const int *peaks, int height) {
-    int pos = x * 1000 / span;
-    int i = pos / 100, f = pos % 100;
-    int h = peaks[i] * (100 - f) + peaks[i + 1] * f;
-    return h * height / 10000;
-}
-
-static int terrain(int x, int cols, int height, int y, int side) {
-    static const int back[]  = {65, 78, 55, 86, 58, 39, 54, 36, 45, 18, 0};
-    static const int front[] = {56, 39, 53, 35, 25, 36, 26, 13, 17, 10, 0};
-    static const int near[]  = {30, 25, 18, 21, 14, 9, 12, 7, 3, 2, 0};
-    int span = smaller(cols * 43 / 100, side + cols / 6);
-    bool right = x >= cols / 2;
-    if (right) x = cols - 1 - x;
-    if (x >= span) return 0;
-
-    int depth = smaller(height, 26);
-    if (x >= side - 5) {
-        /* Taper the mountains well before the outer digits. */
-        int limit = (span - x) * depth / (span - side + 6);
-        depth = smaller(depth, limit);
-    }
-    int base = ridge(x, span, near, depth);
-    if (y < base) return 3;
-    /* Small clusters of firs on the closest ridge. */
-    if (height >= 14 && span >= 35 && x < smaller(span / 2, side - 5)) {
-        int center = (x / 7) * 7 + 3;
-        static const int fir[] = {0, 0, 1, 0, 1, 2, 1, 2, 3, 1, 2, 3, 0, 0};
-        int h = 7 + ((center / 7) * 3 + (right ? 5 : 0)) % 7;
-        int dy = ridge(center, span, near, depth) + h - y;
-        if (dy >= 0 && dy <= h && abs(center - x) <= fir[dy]) return 3;
-    }
-    if (y < ridge(x, span, front, depth)) return 2;
-    if (right) x = (x + x * x / span) / 2;
-    return y < ridge(x, span, back, depth) ? 1 : 0;
-}
-
-static void draw_sky(SkyPhase phase, int cols, int height, int clock_width, const Theme *t) {
-    ColorRgb colors[] = {{0}, {87, 84, 149}, {47, 53, 98}, t->brand_fg};
-    bool sun = phase != NIGHT;
-    if (phase == DAWN) {
-        colors[1] = (ColorRgb){174, 116, 132};
-        colors[2] = (ColorRgb){119, 81, 113};
-        colors[3] = (ColorRgb){72, 53, 83};
-    } else if (phase == DAY) {
-        colors[3] = (ColorRgb){16, 62, 72};
-        colors[1] = (ColorRgb){94, 155, 178};
-        colors[2] = (ColorRgb){42, 110, 130};
-    } else if (sun) {
-        colors[1] = (ColorRgb){131, 83, 121};
-        colors[2] = (ColorRgb){72, 54, 96};
-    }
-    int side = (cols - clock_width) / 2 - 2;
-    for (int r = 1; r <= height; r++) {
-        colors[0] = sky_color(phase, r, height);
-        terminal_move_to(r, 1);
-        terminal_set_bg(colors[0]);
-        int bg = 0;
-        for (int x = 0; x < cols; x++) {
-            int y = 2 * (height - r);
-            int top = 0, bottom = 0;
-            if (height >= 8 && side >= 8 && y < 26) {
-                top = terrain(x, cols, height, y + 1, side);
-                bottom = terrain(x, cols, height, y, side);
-            }
-            if (top != bg) {
-                bg = top;
-                terminal_set_bg(colors[bg]);
-            }
-            unsigned hash = (unsigned)x * 2654435761u ^ (unsigned)r * 2246822519u;
-            if (bottom != top) {
-                terminal_set_fg(colors[bottom]);
-                terminal_write("▄");
-            } else if (!sun && !top && r > 2 && (x < side || x >= cols - side) && hash % 39 == 0) {
-                terminal_set_fg(hash % 5 ? t->clock_border : t->date);
-                terminal_write(hash % 5 ? "·" : "✦");
-            } else {
-                terminal_write(" ");
-            }
+/* Text over the sky keeps whatever is behind each cell. */
+static void sky_label(const Scene *s, int row, int col, int width,
+                      ColorRgb color, bool bold, const char *text) {
+    int y = 2 * (s->height - row) + 1;
+    char run[256];
+    size_t len = 0;
+    int start = col, used;
+    const char *end = fit_cells(text, width, &used);
+    ColorRgb bg = scene_pixel(s, col - 1, y);
+    while (text < end) {
+        const char *next = text;
+        bool valid;
+        int n = next_cell(&next, &valid);
+        ColorRgb behind = scene_pixel(s, col - 1, y);
+        size_t bytes = (size_t)(next - text);
+        if (len && ((n && !same_color(bg, behind)) || len + bytes >= sizeof(run))) {
+            run[len] = 0;
+            terminal_set_bg(bg);
+            label(row, start, col - start, color, bold, run);
+            start = col;
+            len = 0;
         }
+        if (n) bg = behind;
+        memcpy(run + len, text, bytes);
+        len += bytes;
+        col += n;
+        text = next;
     }
-    /* Keep the disk below the header and above the ridges. Use a
-     * smaller symbol in the margins of compact layouts. */
-    if (side < 7 || height < 8) return;
-    int cx = cols - side / 2;
-    int cy = height / 3 + 1;
-    ColorRgb light = sun ? (ColorRgb){255, 222, 104} : t->widget_title;
-    terminal_set_fg(light);
-    if (side < 23 || height < 17) {
-        terminal_set_bg(sky_color(phase, cy, height));
-        terminal_move_to(cy, cx);
-        terminal_write(sun ? "☀" : "☾");
-        return;
-    }
+    run[len] = 0;
+    terminal_set_bg(bg);
+    label(row, start, col - start, color, bold, run);
+}
 
-    /* Each terminal row holds two vertical pixels. */
-    int radius = sun ? 6 : 4;
-    for (int y = -radius; y <= radius; y += 2) {
-        int row = cy + y / 2;
-        terminal_set_bg(sky_color(phase, row, height));
-        for (int x = -radius; x <= radius; x++) {
-            int bits = 0;
-            for (int j = y; j <= y + 1; j++) {
-                int d = x*x + j*j;
-                bool ray = d >= 32 && d <= 38 && (!x || !j || abs(x) == abs(j));
-                bool lit = sun ? (d <= 19 || ray) :
-                           (d <= 19 && (x-2)*(x-2) + (j+2)*(j+2) > 15);
-                bits = 2 * bits + lit;
-            }
-            if (bits) {
-                terminal_move_to(row, cx + x);
-                terminal_write(bits == 3 ? "█" : bits == 2 ? "▀" : "▄");
-            }
-        }
+static void sky_centered(const Scene *s, int row, ColorRgb color, const char *text) {
+    int width = smaller(s->cols, cells(text));
+    sky_label(s, row, (s->cols - width) / 2 + 1, width, color, true, text);
+}
+
+/* Write only the solid blocks, leaving the sky visible around them. */
+static void draw_glyph_line(int row, int col, const char *line) {
+    while (*line) {
+        size_t blank = strspn(line, " ");
+        col += (int)blank;
+        line += blank;
+        size_t bytes = strcspn(line, " ");
+        if (!bytes) break;
+        terminal_move_to(row, col);
+        terminal_write_n(line, (int)bytes);
+        col += cells(line) - cells(line + bytes);
+        line += bytes;
     }
 }
 
-static void draw_clock(const App *app, Layout l, int cols, const struct tm *now) {
+static bool english(const App *app) { return !strncasecmp(app->language, "en", 2); }
+
+/* Optional details first, so narrow terminals can drop them. */
+static void sky_info(const App *app, const Scene *s, const struct tm *now, int width,
+                     char *out, size_t size) {
+    static const char *phases[][2] = {
+        {"Lua nova", "New moon"}, {"Lua crescente", "Waxing crescent"},
+        {"Quarto crescente", "First quarter"}, {"Crescente gibosa", "Waxing gibbous"},
+        {"Lua cheia", "Full moon"}, {"Minguante gibosa", "Waning gibbous"},
+        {"Quarto minguante", "Last quarter"}, {"Lua minguante", "Waning crescent"}
+    };
+    char zone[16] = {0}, phase[48] = "", degrees[24] = "";
+    strftime(zone, sizeof(zone), "%z", now);
+    if (!s->sun)
+        snprintf(phase, sizeof(phase), "%s  /  ", phases[(int)(s->weather.moon * 8 + 0.5) % 8][english(app)]);
+    if (has_weather(app, (time_t)(s->weather.ms / 1000)))
+        snprintf(degrees, sizeof(degrees), "%ld°C  /  ", lround(app->temperature));
+    for (int drop = 0; drop < 3; drop++) {
+        snprintf(out, size, "%s%s%s  /  UTC%.3s:%.2s", drop < 1 ? phase : "", drop < 2 ? degrees : "",
+                 app->theme.name, zone, zone + 3);
+        if (cells(out) <= width) return;
+    }
+}
+
+static void draw_clock(const App *app, Layout l, Sky sky, bool sun, Weather weather,
+                       int cols, const struct tm *now) {
     const Theme *t = &app->theme;
     int h = l.scale ? clock_digits_height(l.scale) : 1;
     int spare = l.sky - h - l.date;
     int gap = l.date && spare >= 2;
     int start = 1 + (spare - gap + 1) / 2;
-    SkyPhase phase = !strcmp(t->name, "Serra Lunar") ? sky_phase(now->tm_hour) : NIGHT;
-    draw_sky(phase, cols, l.sky, l.clock_width, t);
+    Scene scene = scene_for(sky, sun, weather, cols, l.sky, l.clock_width, t);
+    draw_sky(&scene, t);
+    /* Digits must stand out from the sky and from any cloud passing by. */
+    ColorRgb behind[4] = {sky_color(sky, start, l.sky), sky_color(sky, start + h - 1, l.sky)};
+    int count = 2;
+    if (weather.cover > 4) {
+        behind[count++] = scene.cloud[0];
+        behind[count++] = scene.cloud[1];
+    }
+    bool light = luminance(t->clock) > luminance(sky_color(sky, l.sky / 2, l.sky));
 
     if (start >= 3 && cols >= 40) {
         int row = start >= 4 ? 2 : 1;
-        terminal_set_bg(sky_color(phase, row, l.sky));
-        label(row, 3, 16, t->brand_bg, true, "▂▅█  elzo-clock");
-        char zone[16] = {0};
-        strftime(zone, sizeof(zone), "%z", now);
-        char info[128];
-        snprintf(info, sizeof(info), "%s  /  UTC%.3s:%.2s", t->name, zone, zone + 3);
+        behind[0] = sky_color(sky, row, l.sky);
+        behind[1] = behind[0];
+        sky_label(&scene, row, 3, 16, readable(t->brand_bg, behind, count, light, 4), true, "▂▅█  elzo-clock");
+        char info[160];
+        sky_info(app, &scene, now, cols - 24, info, sizeof(info));
         int width = smaller(cells(info), cols - 22);
-        label(row, cols - width - 1, width, phase == DAY ? t->date : t->footer, false, info);
+        sky_label(&scene, row, cols - width - 1, width, readable(t->footer, behind, count, light, 4), false, info);
+        behind[0] = sky_color(sky, start, l.sky);
+        behind[1] = sky_color(sky, start + h - 1, l.sky);
     }
 
     char time_str[16];
@@ -376,21 +436,28 @@ static void draw_clock(const App *app, Layout l, int cols, const struct tm *now)
         int x = (cols - l.clock_width) / 2 + 1;
         for (int i = 0; time_str[i]; i++) {
             char **lines = NULL;
-            int count = 0;
-            if (clock_digits_render_char(time_str[i], l.scale, &lines, &count) < 0) return;
-            terminal_set_fg(time_str[i] == ':' ? t->clock_border :
-                            i >= 6 ? t->widget_title : t->clock);
-            for (int r = 0; r < count; r++) {
-                terminal_set_bg(sky_color(phase, start + r, l.sky));
-                terminal_move_to(start + r, x);
-                terminal_write(lines[r]);
+            int rows = 0;
+            if (clock_digits_render_char(time_str[i], l.scale, &lines, &rows) < 0) return;
+            ColorRgb color = time_str[i] == ':' ? t->clock_border : i >= 6 ? t->widget_title : t->clock;
+            /* Only the digit in front of the moon has to stand out from it. */
+            ColorRgb nearby[5];
+            memcpy(nearby, behind, sizeof(behind));
+            int extra = 0;
+            if (light && scene.disk && scene.x + 6 >= x - 1 &&
+                scene.x - 6 < x - 1 + clock_digits_char_width(l.scale)) {
+                nearby[count] = mix(scene.light, behind[0], scene.strength);
+                extra = 1;
+            }
+            terminal_set_fg(readable(color, nearby, count + extra, light, 3));
+            for (int r = 0; r < rows; r++) {
+                terminal_set_bg(sky_color(sky, start + r, l.sky));
+                draw_glyph_line(start + r, x, lines[r]);
             }
             x += clock_digits_char_width(l.scale) + l.scale * ECLOCK_CHAR_SPACING;
-            clock_digits_free_lines(lines, count);
+            clock_digits_free_lines(lines, rows);
         }
     } else {
-        terminal_set_bg(sky_color(phase, start, l.sky));
-        centered(start, cols, t->clock, time_str);
+        sky_centered(&scene, start, readable(t->clock, behind, count, light, 4), time_str);
     }
 
     if (l.date) {
@@ -398,9 +465,8 @@ static void draw_clock(const App *app, Layout l, int cols, const struct tm *now)
         format_app_date(date, sizeof(date), now, app->language);
         if (cells(date) > cols - 2) strftime(date, sizeof(date), "%Y-%m-%d", now);
         if (date[0] >= 'a' && date[0] <= 'z') date[0] = (char)toupper(date[0]);
-        int row = start + h + gap;
-        terminal_set_bg(sky_color(phase, row, l.sky));
-        centered(row, cols, t->date, date);
+        behind[0] = behind[1] = sky_color(sky, start + h + gap, l.sky);
+        sky_centered(&scene, start + h + gap, readable(t->date, behind, count, light, 4), date);
     }
 }
 
@@ -872,14 +938,28 @@ void app_draw(App *app, bool full_clear) {
     if (rows < 1 || cols < 1) return;
     int count = smaller(app->widget_count, 3);
     Layout l = layout_for(rows, cols, count, app->size, app->show_seconds, app->show_date);
-    time_t stamp = time(NULL);
+    long long ms = now_ms();
+    time_t stamp = (time_t)(ms / 1000);
     struct tm now;
     localtime_r(&stamp, &now);
 
-    app->theme = phase_palette(theme_named(app->config.clock.color), sky_phase(now.tm_hour));
+    SunTimes sun = app->has_place ? sun_times(app->latitude, app->longitude, stamp) : SUN_TIMES_DEFAULT;
+    Sky sky = sky_at((now.tm_hour * 60 + now.tm_min) * 60 + now.tm_sec, sun);
+    app->theme = theme_named(app->config.clock.color);
+    /* The other themes are always nocturnal, day and night. */
+    bool natural = !strcmp(app->theme.name, "Serra Lunar");
+    if (natural) app->theme = sky_theme(app->theme, sky);
+    else {
+        sky.from = sky.to = NIGHT;
+        sky.mix = 0;
+    }
+    Weather weather = update_weather(app, ms, has_weather(app, stamp));
+    sky.gray = weather.cover <= 60 ? 0 : (weather.cover - 60) * 5 / 2;
+    app->stars_out = star_share(sky) >= 80;
+    app->last_frame = ms;
     terminal_begin_frame();
     if (full_clear) terminal_clear();
-    draw_clock(app, l, cols, &now);
+    draw_clock(app, l, sky, natural && sky.sun, weather, cols, &now);
     /* Repaint the gutters too, including when a toggle changes the layout. */
     for (int r = l.sky + 1; r <= rows; r++) paint(r, 1, cols, app->theme.brand_fg);
     int height = rows - l.sky - l.footer - l.gap;

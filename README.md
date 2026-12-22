@@ -13,7 +13,7 @@ Dashboard de relógio no terminal com widgets assíncronos, escrito do zero em *
 - **Widgets assíncronos**: Execução em segundo plano (`pthread`) sem travar a interface da TUI.
 - **Painel operacional ESAA**: Acompanhamento da máquina de estados, integridade (`verify`) e tarefas elegíveis, com largura proporcional dinâmica (2:1:1).
 - **Compatibilidade total**: Usa o mesmo arquivo de configuração `~/.config/elzo-clock/config.toml` do ecossistema `elzo-clock`.
-- O tema **Serra Lunar** combina uma paisagem noturna com horas em verde-menta e segundos em âmbar. Configurações antigas com `akita` continuam funcionando.
+- O tema **Serra Lunar** acompanha a hora local: o sol e a lua cruzam o céu, e as cores mudam aos poucos entre amanhecer, dia, entardecer e noite, com fases da lua, nuvens, estrelas e, se você quiser, o tempo real da sua cidade. Configurações antigas com `akita` continuam funcionando.
 - **Segurança integrada**: Execução direta via `argv` sem shell por padrão, allowlist opcional, higienização de sequências ANSI/C0, mascaramento de segredos (tokens OAuth, PATs, JWTs, chaves PEM) e modo de privacidade.
 - **Atalhos interativos**: `q` sair · `r` refresh · `s` segundos · `d` data · `+/-` tamanho.
 
@@ -39,7 +39,7 @@ Executa todos os testes unitários com verificação rigorosa de integridade de 
 ### Instalar no PATH do usuário
 
 ```bash
-cp bin/eclock ~/.local/bin/
+cp bin/eclock scripts/eclock-sky ~/.local/bin/
 ```
 
 ## Uso
@@ -86,6 +86,11 @@ size = 2
 color = "serra-lunar"   # serra-lunar, cyan, green, magenta, yellow, blue, white
 language = "pt-BR" # pt-BR ou en
 
+[sky]
+city = "São Paulo, SP"  # opcional: sol e tempo reais
+weather = true          # false: usa a rede só para achar a cidade
+animations = true       # false: nuvens paradas, sem chuva nem estrelas piscando
+
 [security]
 allow_shell_command = true
 # widget_allowlist = ["eclock-esaa", "eclock-gcal", "eclock-topics"]
@@ -110,6 +115,21 @@ command_argv = ["eclock-topics"]
 refresh_secs = 10
 timeout_secs = 10
 ```
+
+### Céu, sol, lua e tempo
+
+Sem `[sky] city`, nada usa a rede: o sol nasce às 6h e se põe às 18h, a fase da lua vem da data e as nuvens são simuladas.
+
+Com a cidade, o `eclock-sky` (Python 3) consulta o [Open-Meteo](https://open-meteo.com/):
+
+- **Coordenadas**, uma única vez. O nascer e o pôr do sol são calculados no próprio relógio, sem internet.
+- **Tempo atual**, a cada meia hora: nuvens, chuva e temperatura no cabeçalho.
+
+Sem internet, o último tempo conhecido vale por 3 horas; depois voltam as nuvens simuladas, sem chuva. O serviço recebe o nome da cidade, coordenadas aproximadas e o seu IP. Os dados ficam em `~/.cache/elzo-clock`.
+
+A cidade pode ser `"Cidade"`, `"Cidade, UF"` ou `"Cidade, UF, País"`. O fuso continua sendo o do computador. Com chuva, o cabeçalho é redesenhado dez vezes por segundo; use `animations = false` em conexões remotas lentas.
+
+O serviço é gratuito para uso não comercial. Dados: Open-Meteo (CC BY 4.0) e GeoNames.
 
 ## Testes Automatizados
 
