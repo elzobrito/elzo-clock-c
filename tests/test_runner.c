@@ -32,6 +32,11 @@ void test_widget_runtime_free_fast_cleanup(void);
 /* Declared in test_layout.c */
 void test_esaa_gets_half_width_without_changing_order(void);
 void test_widgets_without_esaa_keep_equal_widths(void);
+void test_display_width_and_clipping(void);
+void test_clock_fits_terminal(void);
+void test_prompt_utf8_backspace(void);
+void test_private_agenda_text(void);
+void test_terminal_frame_diff(void);
 
 int main(void) {
     printf("========================================\n");
@@ -64,6 +69,11 @@ int main(void) {
     RUN_TEST(test_widget_runtime_free_fast_cleanup);
 
     /* Layout */
+    RUN_TEST(test_terminal_frame_diff);
+    RUN_TEST(test_private_agenda_text);
+    RUN_TEST(test_prompt_utf8_backspace);
+    RUN_TEST(test_clock_fits_terminal);
+    RUN_TEST(test_display_width_and_clipping);
     RUN_TEST(test_esaa_gets_half_width_without_changing_order);
     RUN_TEST(test_widgets_without_esaa_keep_equal_widths);
 

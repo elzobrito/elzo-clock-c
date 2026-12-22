@@ -7,11 +7,11 @@
     "run": {
       "run_id": "RUN-0001",
       "status": "success",
-      "last_event_seq": 249,
-      "projection_hash_sha256": "75e4ff7aa84e2c8b6892d3fbe1ddc09635f19654caabbd94fd00215efffe4415",
+      "last_event_seq": 289,
+      "projection_hash_sha256": "bad829c5a393768dae1788c51a0d3374d6f641b75c03a8b05131ac1a907a6021",
       "verify_status": "ok"
     },
-    "updated_at": "2026-10-01T14:45:50Z"
+    "updated_at": "2026-12-22T02:12:57Z"
   },
   "project": {
     "name": "esaa-core",
@@ -562,14 +562,308 @@
         ]
       },
       "completed_at": "2026-10-01T14:45:50Z"
+    },
+    {
+      "task_id": "HF-ESAA-WIDGET-TIMEOUT-20261117",
+      "task_kind": "impl",
+      "title": "Paralelizar eclock-esaa e ampliar timeout padrão do widget ESAA",
+      "description": "Executar esaa verify e esaa eligible em paralelo em scripts/eclock-esaa (reduzindo tempo pela metade em event stores grandes como ~/.roadmap com >10k eventos) e elevar timeout_secs padrão do widget ESAA de 20 para 45 em src/config.c.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "scripts/eclock-esaa",
+        "src/config.c"
+      ],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "hotfix",
+      "acceptance_criteria": [
+        "scripts/eclock-esaa executa verify e eligible em paralelo sem alterar o formato da saída",
+        "src/config.c define timeout_secs = 45 como padrão para eclock-esaa",
+        "make test e pytest em scripts/ passam sem regressões"
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-11-17T18:24:19Z",
+      "verification": {
+        "checks": [
+          "scripts/eclock-esaa paraleliza esaa verify e esaa eligible preservando a saída idêntica (testado em /home/elzobrito: 24,19s, verify=ok, eligible=1)",
+          "src/config.c atualizado com timeout_secs = 45 para o widget eclock-esaa; ~/.local/bin/eclock-esaa e ~/.config/elzo-clock/config.toml atualizados",
+          "make all test (21/21 PASS) e pytest scripts/test_eclock_esaa_state.py (6/6 PASS)"
+        ]
+      },
+      "completed_at": "2026-11-17T18:26:51Z"
+    },
+    {
+      "task_id": "ECLOCK-TUI-REDESIGN",
+      "task_kind": "impl",
+      "title": "Redesenhar interface de terminal do eclock",
+      "description": "Pedido direto com captura do eclock. Em /home/elzobrito/desenvolvimento/elzo-clock-c, sem dependências de outras tarefas, redesenhar relógio, tema, painéis, rodapé e prompts em C99/POSIX. Escrita somente nos alvos indicados, preparar cópia temporária para teste com widgets simulados. Preservar alterações locais, configuração do usuário e integrações. Sem instalação global, publicação ou mudança nos scripts.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "src/app.c",
+        "src/theme.c",
+        "src/terminal.c",
+        "src/display.h",
+        "tests/test_layout.c",
+        "tests/test_runner.c"
+      ],
+      "outputs": {
+        "files": [
+          "src/app.c",
+          "src/theme.c",
+          "src/terminal.c",
+          "src/display.h",
+          "tests/test_layout.c",
+          "tests/test_runner.c"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "feature",
+      "acceptance_criteria": [
+        "Relógio e data com identidade visual renovada, painéis estilizados, prompts e atalhos legíveis em terminal largo e compacto.",
+        "Manter temas, ordem, privacidade, controles e integração dos widgets, evitar corte de UTF-8 e transbordamento em resize.",
+        "Compilar, executar testes em C e inspecionar TUI em terminal com várias dimensões e atalhos."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T01:33:41Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Capturas reais Kitty/Xvfb em 238x55, 151x37 e 80x24 com relógio, widgets, data e atalhos, ajustes de contraste e espaçamento revistos.",
+          "AC2:note:PTY de 1x1 a 620x180 sem coordenadas fora da tela ou UTF-8 quebrado. Temas akita/blue, agenda mascarada, atalhos s d r + - p c Esc q e retorno da tela alternativa validados.",
+          "AC3:note:make all test 25/25, build de testes ASan+UBSan 25/25, pytest -q scripts/ 9/9."
+        ]
+      },
+      "completed_at": "2026-12-22T01:43:12Z"
+    },
+    {
+      "task_id": "HF-ISS-TUI-EXIT",
+      "task_kind": "impl",
+      "title": "Hotfix for ISS-TUI-EXIT",
+      "description": "Apply a minimal hotfix to resolve issue ISS-TUI-EXIT without regressing immutable done tasks.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "ISS-TUI-EXIT"
+      ],
+      "outputs": {
+        "files": [
+          "src/main.c"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "is_hotfix": true,
+      "issue_id": "ISS-TUI-EXIT",
+      "fixes": "ECLOCK_C-060",
+      "scope_patch": [
+        "src/main.c"
+      ],
+      "required_verification": [
+        "unit",
+        "regression"
+      ],
+      "baseline_id": "B-000",
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T01:43:33Z",
+      "verification": {
+        "checks": [
+          "unit: make ASAN=1 all test, 25/25 passaram em cópia isolada.",
+          "regression: PTY 80x24 com três widgets e saída por q, LeakSanitizer passou de 151 bytes em 6 alocações para saída 0 sem vazamento reportado. PTY com resize, teclas, pt-BR, en e privacidade passou com ASan e UBSan ativos."
+        ]
+      },
+      "completed_at": "2026-12-22T01:44:24Z"
+    },
+    {
+      "task_id": "ECLOCK-RELEASE-TUI",
+      "task_kind": "impl",
+      "title": "Instalar redesign do eclock no PATH do usuário",
+      "description": "Instalação local solicitada explicitamente, conforme precedente ECLOCK_C-084. Usar /home/elzobrito/desenvolvimento/elzo-clock-c/bin/eclock verificado. Guardar backup em /home/elzobrito/.local/state/elzo-clock e substituir atomicamente /home/elzobrito/.local/bin/eclock. Sem mudanças em fontes, configurações, atalhos, processo ativo ou publicação.",
+      "status": "done",
+      "depends_on": [
+        "ECLOCK-TUI-REDESIGN",
+        "HF-ISS-TUI-EXIT"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Executável instalado com modo 0755 idêntico ao build do redesign e backup do binário anterior.",
+        "PATH correto, ajuda e inicialização em PTY com configuração de teste, sem tocar nos dados reais."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T02:00:17Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Troca atômica concluída. cmp bin/eclock ~/.local/bin/eclock idênticos, modo 0755, SHA256 3b75a8f88961e8d38b0b1f133f464f3903979f95430d88e3faacf3c8e670d6ed. Backup verificado em /home/elzobrito/.local/state/elzo-clock/eclock-1f77888d.lScAUH.",
+          "AC2:note:command -v eclock correto, --help OK e testes em PTY do executável instalado passaram com e sem privacidade, resize e restauração ao sair. Processo anterior preservado."
+        ]
+      },
+      "completed_at": "2026-12-22T02:00:50Z"
+    },
+    {
+      "task_id": "HF-ISS-TUI-FLICKER",
+      "task_kind": "impl",
+      "title": "Hotfix for ISS-TUI-FLICKER",
+      "description": "Apply a minimal hotfix to resolve issue ISS-TUI-FLICKER without regressing immutable done tasks.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "ISS-TUI-FLICKER"
+      ],
+      "outputs": {
+        "files": [
+          "src/terminal.c",
+          "src/widgets.c",
+          "tests/test_layout.c",
+          "tests/test_runner.c"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "is_hotfix": true,
+      "issue_id": "ISS-TUI-FLICKER",
+      "fixes": "ECLOCK-TUI-REDESIGN",
+      "scope_patch": [
+        "src/terminal.c",
+        "src/widgets.c",
+        "tests/test_layout.c",
+        "tests/test_runner.c"
+      ],
+      "required_verification": [
+        "unit",
+        "regression"
+      ],
+      "baseline_id": "B-000",
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T02:03:20Z",
+      "verification": {
+        "checks": [
+          "unit: make all test e make ASAN=1 all test em cópias distintas, 26/26 em ambas. Captura ANSI comprova quadro idêntico silencioso, delta de um dígito, estilo, largura Unicode e invalidação.",
+          "regression: PTY 238x55 com widgets cat em 4,15s, mediana de 44180,5 para 249 bytes. HH:MM estático sem emissão, resize 1x1 a 620x180, atalhos e privacidade aprovados sob ASan/UBSan.",
+          "VTE 0.84 sob Xvfb, medição de 4,2s 204x56. Entre 160 amostras, só a hora mudou, sem alteração de pixels fora do relógio. Versão anterior 19 alterações na região inferior em 161 amostras com os mesmos dados estáticos."
+        ]
+      },
+      "completed_at": "2026-12-22T02:07:09Z"
+    },
+    {
+      "task_id": "ECLOCK-SERRA-LUNAR",
+      "task_kind": "impl",
+      "title": "Nomear o tema noturno Serra Lunar",
+      "description": "Por escolha delegada pelo usuário, nomear a paisagem e paleta de /home/elzobrito/desenvolvimento/elzo-clock-c. Alterar somente o tema, padrões de config e testes listados. Manter leitura de akita e demais temas, sem editar configurações pessoais, scripts ou instalação. Preservar modificações prévias de src/config.c.",
+      "status": "done",
+      "depends_on": [
+        "HF-ISS-TUI-FLICKER"
+      ],
+      "targets": [
+        "src/theme.c",
+        "src/config.c",
+        "tests/test_config.c"
+      ],
+      "outputs": {
+        "files": [
+          "src/theme.c",
+          "src/config.c",
+          "tests/test_config.c"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "feature",
+      "acceptance_criteria": [
+        "Exibir Serra Lunar com serra-lunar ou akita, mesmo visual e demais temas preservados.",
+        "Usar serra-lunar em novos padrões. Testes de configuração e terminal sem regressão."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T02:07:17Z",
+      "verification": {
+        "checks": [
+          "AC1:note:PTY em 238x55 exibe Serra Lunar com configuração antiga akita e a nova serra-lunar. Blue e privacidade validados com dados simulados.",
+          "AC2:note:make all test 26/26 e ASan+UBSan 26/26, incluindo padrões em memória e TOML e leitura do exemplo legado. As únicas mudanças em src/config.c sobre a cópia inicial são os dois padrões de cor."
+        ]
+      },
+      "completed_at": "2026-12-22T02:08:43Z"
+    },
+    {
+      "task_id": "ECLOCK-RELEASE-SERRA-LUNAR",
+      "task_kind": "impl",
+      "title": "Atualizar eclock local com correção da cintilação e Serra Lunar",
+      "description": "Continuação da atualização local solicitada. Instalar /home/elzobrito/desenvolvimento/elzo-clock-c/bin/eclock em /home/elzobrito/.local/bin/eclock por substituição atômica após backup em /home/elzobrito/.local/state/elzo-clock. Não alterar processos, configurações, fontes ou atalhos. Validar com dados simulados.",
+      "status": "done",
+      "depends_on": [
+        "ECLOCK-SERRA-LUNAR"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "PATH, permissões e hash corretos e versão anterior preservada.",
+        "Verificar atualização incremental da TUI instalada no terminal."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T02:08:55Z",
+      "verification": {
+        "checks": [
+          "AC1:note:PATH ~/.local/bin/eclock, 0755, cmp idêntico ao build c7954adccc5a28a0fd9d0a6d5a5bcf8d9fb5a860f28d07865fac59648bc48a47. Backup verificado ~/.local/state/elzo-clock/eclock-3b75a8f8.wGKrf0.",
+          "AC2:note:Instalação em PTY com dados simulados 238x55, 5 deltas, mediana 217 bytes, nenhum clear. VTE 204x56 com akita exibiu Serra Lunar. Em 165 amostras de 4,2s a região dos dígitos mudou 4 vezes e o restante ficou estável."
+        ]
+      },
+      "completed_at": "2026-12-22T02:09:21Z"
+    },
+    {
+      "task_id": "ECLOCK-GIT-SERRA",
+      "task_kind": "impl",
+      "title": "Preparar commit Serra Lunar e verificar destino Git",
+      "description": "Em /home/elzobrito/desenvolvimento/elzo-clock-c validar e preparar commit local da interface, correções e registros ESAA. Excluir as mudanças prévias do timeout e script. Conferir destino antes de push, sem sobrescrever projeto Rust.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Índice com mudanças do redesign validado e destino remoto conferido."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T02:12:08Z",
+      "verification": {
+        "checks": [
+          "Cópia do índice: 26 testes C e 9 Python passaram. Timeout e script anteriores fora do diff de fontes.",
+          "Destino público autorizado elzobrito/elzo-clock-c criado vazio e configurado como origin. Histórico verificado por padrões comuns de segredos."
+        ]
+      },
+      "completed_at": "2026-12-22T02:12:57Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 20
+      "done": 28
     },
     "by_kind": {
-      "impl": 16,
+      "impl": 24,
       "qa": 3,
       "spec": 1
     }

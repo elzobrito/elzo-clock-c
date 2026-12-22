@@ -330,7 +330,9 @@ void widget_runtime_refresh(WidgetRuntime *w, const SecurityConfig *sec) {
     args->cfg.timeout_secs = w->timeout_secs;
 
     w->is_running = true;
-    strncpy(w->running_hint, "executando…", sizeof(w->running_hint) - 1);
+    /* Keep the interval visible during routine one-second refreshes. */
+    if (!w->last_run || w->refresh_secs > 1)
+        strncpy(w->running_hint, "executando…", sizeof(w->running_hint) - 1);
 
     if (pthread_create(&w->worker_thread, NULL, widget_worker_thread, args) != 0) {
         w->is_running = false;

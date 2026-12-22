@@ -4,8 +4,8 @@
     "esaa_version": "0.4.x",
     "generated_by": "esaa.project",
     "source_event_store": ".roadmap/activity.jsonl",
-    "last_event_seq": 249,
-    "updated_at": "2026-10-01T14:45:50Z"
+    "last_event_seq": 289,
+    "updated_at": "2026-12-22T02:12:57Z"
   },
   "issues": [
     {
@@ -39,6 +39,73 @@
       "timeline": {
         "created_event_seq": 162,
         "resolved_event_seq": 175
+      }
+    },
+    {
+      "issue_id": "ISS-TUI-EXIT",
+      "status": "resolved",
+      "severity": "low",
+      "title": "Configuração original permanece alocada na saída do eclock",
+      "baseline_id": null,
+      "affected": {},
+      "evidence": {
+        "symptom": "TUI em PTY com 3 widgets de dois argumentos. LeakSanitizer acusa 151 bytes em 6 strdup de config_load (src/config.c:310) no original e no redesign. main libera app, mas não cfg após cópia profunda.",
+        "repro_steps": [
+          "Em /home/elzobrito/desenvolvimento/elzo-clock-c compilar em cópia isolada com make -B ASAN=1 all",
+          "Abrir bin/eclock com configuração temporária contendo três widgets cat de dois argumentos, sair com q e observar LeakSanitizer. Validar após correção inclusive com resize, atalhos e privacidade."
+        ]
+      },
+      "resolution": {
+        "status": "resolved_by_hotfix",
+        "hotfix_task_id": "HF-ISS-TUI-EXIT",
+        "review_task_id": "HF-ISS-TUI-EXIT",
+        "checks": [
+          "unit: make ASAN=1 all test, 25/25 passaram em cópia isolada.",
+          "regression: PTY 80x24 com três widgets e saída por q, LeakSanitizer passou de 151 bytes em 6 alocações para saída 0 sem vazamento reportado. PTY com resize, teclas, pt-BR, en e privacidade passou com ASan e UBSan ativos."
+        ]
+      },
+      "links": {
+        "reported_by_task_id": "ECLOCK_C-060",
+        "fixes_task_id": null,
+        "hotfix_task_id": "HF-ISS-TUI-EXIT"
+      },
+      "timeline": {
+        "created_event_seq": 259,
+        "resolved_event_seq": 265
+      }
+    },
+    {
+      "issue_id": "ISS-TUI-FLICKER",
+      "status": "resolved",
+      "severity": "medium",
+      "title": "Interface pisca a cada segundo após o redesign",
+      "baseline_id": null,
+      "affected": {},
+      "evidence": {
+        "symptom": "Mesmo sem limpeza 2J, o céu e painéis inteiros são cobertos e reescritos duas vezes por segundo com ESAA a cada 1s. Em 238x55, 8 quadros de mediana 44180,5 bytes em 4,15s. Usuário relata cintilação.",
+        "repro_steps": [
+          "Abrir o binário 3b75a8f8 do projeto /home/elzobrito/desenvolvimento/elzo-clock-c em PTY 238x55 com relógio tamanho 2 e três widgets cat, o primeiro com refresh_secs=1.",
+          "Após carga capturar ANSI durante 4,15s. Corrigir envio para conter somente células alteradas, preservar UTF-8, temas, prompts, resize e saída, testar e atualizar instalação local previamente solicitada."
+        ]
+      },
+      "resolution": {
+        "status": "resolved_by_hotfix",
+        "hotfix_task_id": "HF-ISS-TUI-FLICKER",
+        "review_task_id": "HF-ISS-TUI-FLICKER",
+        "checks": [
+          "unit: make all test e make ASAN=1 all test em cópias distintas, 26/26 em ambas. Captura ANSI comprova quadro idêntico silencioso, delta de um dígito, estilo, largura Unicode e invalidação.",
+          "regression: PTY 238x55 com widgets cat em 4,15s, mediana de 44180,5 para 249 bytes. HH:MM estático sem emissão, resize 1x1 a 620x180, atalhos e privacidade aprovados sob ASan/UBSan.",
+          "VTE 0.84 sob Xvfb, medição de 4,2s 204x56. Entre 160 amostras, só a hora mudou, sem alteração de pixels fora do relógio. Versão anterior 19 alterações na região inferior em 161 amostras com os mesmos dados estáticos."
+        ]
+      },
+      "links": {
+        "reported_by_task_id": "ECLOCK-TUI-REDESIGN",
+        "fixes_task_id": null,
+        "hotfix_task_id": "HF-ISS-TUI-FLICKER"
+      },
+      "timeline": {
+        "created_event_seq": 270,
+        "resolved_event_seq": 276
       }
     }
   ],

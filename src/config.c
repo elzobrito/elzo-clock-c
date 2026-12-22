@@ -27,7 +27,7 @@ void config_default(Config *cfg) {
     cfg->clock.show_date = true;
     cfg->clock.show_seconds = true;
     cfg->clock.size = 2;
-    safe_strncpy(cfg->clock.color, "akita", sizeof(cfg->clock.color));
+    safe_strncpy(cfg->clock.color, "serra-lunar", sizeof(cfg->clock.color));
     safe_strncpy(cfg->clock.language, "pt-BR", sizeof(cfg->clock.language));
 
     /* Security */
@@ -109,7 +109,7 @@ static const char *DEFAULT_CONFIG_CONTENT =
     "show_date = true\n"
     "show_seconds = true\n"
     "size = 2\n"
-    "color = \"akita\"\n"
+    "color = \"serra-lunar\"\n"
     "language = \"pt-BR\" # pt-BR ou en\n\n"
     "[security]\n"
     "allow_shell_command = true\n"

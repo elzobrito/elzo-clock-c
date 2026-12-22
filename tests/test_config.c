@@ -13,7 +13,9 @@ void test_parses_valid_config(void) {
     TEST_ASSERT(cfg.clock.show_date == true, "show_date must be true");
     TEST_ASSERT(cfg.clock.show_seconds == true, "show_seconds must be true");
     TEST_ASSERT_INT_EQ(cfg.clock.size, 2, "size must be 2");
-    TEST_ASSERT_STR_EQ(cfg.clock.color, "akita", "color must be akita");
+    TEST_ASSERT_STR_EQ(cfg.clock.color, "akita", "legacy setting is preserved");
+    Theme legacy = theme_named(cfg.clock.color);
+    TEST_ASSERT_STR_EQ(legacy.name, "Serra Lunar", "legacy theme uses the new name");
     TEST_ASSERT(cfg.widget_count == 3, "widget_count must be 3");
     TEST_ASSERT_STR_EQ(cfg.widgets[0].title, "ESAA", "widget 0 title must be ESAA");
     config_free(&cfg);
@@ -33,6 +35,16 @@ void test_restricted_perms(void) {
 
     stat("/tmp/elzo_test_config_perms", &st);
     TEST_ASSERT((st.st_mode & 0777) == 0700, "dir mode must be 0700");
+
+    Config cfg;
+    config_default(&cfg);
+    TEST_ASSERT_STR_EQ(cfg.clock.color, "serra-lunar", "in-memory theme default");
+    config_free(&cfg);
+    TEST_ASSERT_INT_EQ(config_load(&cfg, test_path), 0, "load generated config");
+    TEST_ASSERT_STR_EQ(cfg.clock.color, "serra-lunar", "new config theme");
+    Theme theme = theme_named(cfg.clock.color);
+    TEST_ASSERT_STR_EQ(theme.name, "Serra Lunar", "new default display name");
+    config_free(&cfg);
 
     unlink(test_path);
     rmdir("/tmp/elzo_test_config_perms");

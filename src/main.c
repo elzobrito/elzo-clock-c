@@ -49,6 +49,7 @@ int main(int argc, char **argv) {
 
     App app;
     app_init(&app, &cfg);
+    config_free(&cfg);  /* app_init owns a separate copy. */
 
     bool running = true;
     bool needs_redraw = true;
