@@ -7,9 +7,9 @@ static inline ColorRgb rgb(uint8_t r, uint8_t g, uint8_t b) {
     return c;
 }
 
-static Theme theme_serra_lunar(void) {
+static Theme theme_travessia(void) {
     return (Theme){
-        .name = "Serra Lunar",
+        .name = "Travessia",
         .clock = {202, 247, 225},
         .clock_border = {154, 159, 199},
         .date = {248, 239, 230},
@@ -31,11 +31,11 @@ static Theme theme_serra_lunar(void) {
 
 /* Keep the original public constructor for existing callers. */
 Theme theme_akita(void) {
-    return theme_serra_lunar();
+    return theme_travessia();
 }
 
 static Theme theme_simple(const char *name, ColorRgb primary, ColorRgb accent) {
-    Theme t = theme_serra_lunar();
+    Theme t = theme_travessia();
     strcpy(t.name, name);
     t.clock = t.brand_bg = t.footer_key = primary;
     t.widget_title = accent;
@@ -43,8 +43,10 @@ static Theme theme_simple(const char *name, ColorRgb primary, ColorRgb accent) {
 }
 
 Theme theme_named(const char *name) {
-    if (!name || !*name || !strcasecmp(name, "serra-lunar") || !strcasecmp(name, "akita"))
-        return theme_serra_lunar();
+    if (!name || !*name || !strcasecmp(name, "travessia") ||
+        /* Names used by earlier versions. */
+        !strcasecmp(name, "serra-lunar") || !strcasecmp(name, "akita"))
+        return theme_travessia();
     if (strcasecmp(name, "cyan") == 0) {
         return theme_simple("cyan", rgb(104, 234, 244), rgb(255, 222, 140));
     }
@@ -63,5 +65,5 @@ Theme theme_named(const char *name) {
     if (strcasecmp(name, "white") == 0) {
         return theme_simple("white", rgb(240, 240, 240), rgb(255, 222, 140));
     }
-    return theme_serra_lunar();
+    return theme_travessia();
 }

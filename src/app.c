@@ -947,7 +947,7 @@ void app_draw(App *app, bool full_clear) {
     Sky sky = sky_at((now.tm_hour * 60 + now.tm_min) * 60 + now.tm_sec, sun);
     app->theme = theme_named(app->config.clock.color);
     /* The other themes are always nocturnal, day and night. */
-    bool natural = !strcmp(app->theme.name, "Serra Lunar");
+    bool natural = !strcmp(app->theme.name, "Travessia");
     if (natural) app->theme = sky_theme(app->theme, sky);
     else {
         sky.from = sky.to = NIGHT;

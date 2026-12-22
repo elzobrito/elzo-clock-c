@@ -2,9 +2,9 @@
 
 Dashboard de relógio no terminal com widgets assíncronos, escrito do zero em **C (C99 / POSIX.1-2008)** com zero dependências externas de pacotes, 100% compatível com a especificação e ecossistema do `elzo-clock`.
 
-![Relógio Serra Lunar com montanhas em pixel art e painéis ESAA, Agenda Google e Conversas](docs/serra-lunar.svg)
+![Relógio com o tema Travessia ao amanhecer, de dia, no entardecer e à noite, com painéis ESAA, Agenda Google e Conversas](docs/travessia.svg)
 
-*Serra Lunar em um terminal de 204 × 56 células, com dados de exemplo.*
+*O tema Travessia em quatro momentos do dia, em um terminal de 150 × 42 células, com dados de exemplo.*
 
 ## Funcionalidades
 
@@ -13,7 +13,7 @@ Dashboard de relógio no terminal com widgets assíncronos, escrito do zero em *
 - **Widgets assíncronos**: Execução em segundo plano (`pthread`) sem travar a interface da TUI.
 - **Painel operacional ESAA**: Acompanhamento da máquina de estados, integridade (`verify`) e tarefas elegíveis, com largura proporcional dinâmica (2:1:1).
 - **Compatibilidade total**: Usa o mesmo arquivo de configuração `~/.config/elzo-clock/config.toml` do ecossistema `elzo-clock`.
-- O tema **Serra Lunar** acompanha a hora local: o sol e a lua cruzam o céu, e as cores mudam aos poucos entre amanhecer, dia, entardecer e noite, com fases da lua, nuvens, estrelas e, se você quiser, o tempo real da sua cidade. Configurações antigas com `akita` continuam funcionando.
+- O tema **Travessia** acompanha a hora local: o sol e a lua cruzam o céu, e as cores mudam aos poucos entre amanhecer, dia, entardecer e noite, com fases da lua, nuvens, estrelas e, se você quiser, o tempo real da sua cidade. Configurações antigas com `serra-lunar` ou `akita` continuam funcionando.
 - **Segurança integrada**: Execução direta via `argv` sem shell por padrão, allowlist opcional, higienização de sequências ANSI/C0, mascaramento de segredos (tokens OAuth, PATs, JWTs, chaves PEM) e modo de privacidade.
 - **Atalhos interativos**: `q` sair · `r` refresh · `s` segundos · `d` data · `+/-` tamanho.
 
@@ -83,7 +83,7 @@ Exemplo:
 show_date = true
 show_seconds = true
 size = 2
-color = "serra-lunar"   # serra-lunar, cyan, green, magenta, yellow, blue, white
+color = "travessia"     # travessia, cyan, green, magenta, yellow, blue, white
 language = "pt-BR" # pt-BR ou en
 
 [sky]

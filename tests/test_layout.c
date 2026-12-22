@@ -160,7 +160,7 @@ void test_terminal_frame_diff(void) {
 }
 
 void test_sky_cycle(void) {
-    Theme base = theme_named("serra-lunar");
+    Theme base = theme_named("travessia");
     Theme day = phase_palette(base, DAY);
     Theme dawn = phase_palette(base, DAWN);
     Theme dusk = phase_palette(base, DUSK);
@@ -268,7 +268,7 @@ void test_moon_phase(void) {
 }
 
 static int lit_side(double phase, bool south) {
-    Theme t = theme_named("serra-lunar");
+    Theme t = theme_named("travessia");
     Sky sky = sky_at(0, SUN_TIMES_DEFAULT);
     Weather w = {.moon = phase, .south = south};
     Scene s = scene_for(sky, false, w, 238, 20, 110, &t);
@@ -291,7 +291,7 @@ void test_moon_shape(void) {
 }
 
 void test_clouds_and_meteors(void) {
-    Theme t = theme_named("serra-lunar");
+    Theme t = theme_named("travessia");
     Sky sky = sky_at(12 * 3600, SUN_TIMES_DEFAULT);
     int clear = 0, highest = 0;
     for (long long s = 1798000000; s < 1798000000 + 60 * 86400; s += 600) {

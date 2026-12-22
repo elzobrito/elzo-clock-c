@@ -77,7 +77,7 @@ static inline char *private_agenda_text(const char *line) {
 /* Start from the configured theme on every frame so midnight restores
  * the original colors and explicitly selected themes stay unchanged. */
 static inline Theme phase_palette(Theme t, SkyPhase phase) {
-    if (strcmp(t.name, "Serra Lunar") || phase == NIGHT) return t;
+    if (strcmp(t.name, "Travessia") || phase == NIGHT) return t;
     if (phase == DAY) {
         t.clock = (ColorRgb){12, 52, 86};
         t.clock_border = (ColorRgb){42, 100, 133};

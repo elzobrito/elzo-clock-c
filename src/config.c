@@ -27,7 +27,7 @@ void config_default(Config *cfg) {
     cfg->clock.show_date = true;
     cfg->clock.show_seconds = true;
     cfg->clock.size = 2;
-    safe_strncpy(cfg->clock.color, "serra-lunar", sizeof(cfg->clock.color));
+    safe_strncpy(cfg->clock.color, "travessia", sizeof(cfg->clock.color));
     safe_strncpy(cfg->clock.language, "pt-BR", sizeof(cfg->clock.language));
 
     /* Sky */
@@ -113,7 +113,7 @@ static const char *DEFAULT_CONFIG_CONTENT =
     "show_date = true\n"
     "show_seconds = true\n"
     "size = 2\n"
-    "color = \"serra-lunar\"\n"
+    "color = \"travessia\"\n"
     "language = \"pt-BR\" # pt-BR ou en\n\n"
     "# Com a cidade, o sol e o tempo no céu são reais (consulta o Open-Meteo).\n"
     "# [sky]\n"
