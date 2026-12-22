@@ -26,7 +26,8 @@ typedef enum {
 
 /* Where the digits are, in half cells from the bottom. */
 typedef struct {
-    int x, step, top, scale;
+    int x, top;
+    double step, scale;   /* halves when the scene is zoomed */
 } Digits;
 
 /* What makes each visitor more or less likely right now. */

@@ -592,7 +592,22 @@ void test_rest_mode(void) {
         for (int cols = 10; cols < 220; cols += 30) {
             Layout l = rest_layout(rows, cols, true, true);
             TEST_ASSERT(l.sky == rows && !l.footer && l.clock_width <= cols, "the sky takes the whole window");
+            TEST_ASSERT(l.zoom == (cols >= 184 && rows >= 42 ? 2 : 1), "larger pixels in a large window");
         }
+    /* Every pixel becomes a block of four, over the same landscape. */
+    Theme t = theme_named("travessia");
+    Weather w = {0};
+    Sky sky = sky_at(12 * 3600, SUN_TIMES_DEFAULT);
+    Scene one = scene_for(sky, true, w, 119, 28, 82, &t), two = scene_zoomed(sky, true, w, 238, 55, 165, &t, 2);
+    int land = 0;
+    for (int y = 0; y < 16; y++)
+        for (int x = 0; x < 238; x++) {
+            ColorRgb c = scene_pixel(&one, x / 2, y / 2);
+            if (!same_color(c, one.ground[1]) && !same_color(c, one.ground[2]) && !same_color(c, one.ground[3])) continue;
+            land++;
+            TEST_ASSERT(same_color(c, scene_pixel(&two, x, y)), "no shape is distorted");
+        }
+    TEST_ASSERT(land > 200, "there are mountains to compare");
 }
 
 void test_rest_variety(void) {

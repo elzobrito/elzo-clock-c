@@ -208,6 +208,7 @@ Scene scene_for(Sky sky, bool sun, Weather weather, int cols, int height,
         [DUSK] = {{131, 83, 121}, {72, 54, 96}, {46, 23, 44}}
     };
     Scene s = {.sky = sky, .weather = weather, .cols = cols, .height = height,
+               .zoom = 1, .rows = height, .columns = cols,
                .side = (cols - clock_width) / 2 - 2, .sun = sun, .meteor = -1};
     for (int i = 0; i < 3; i++) {
         ColorRgb c = mix(ground[sky.to][i], ground[sky.from][i], sky.mix);
@@ -249,6 +250,16 @@ Scene scene_for(Sky sky, bool sun, Weather weather, int cols, int height,
     return s;
 }
 
+Scene scene_zoomed(Sky sky, bool sun, Weather weather, int cols, int height,
+                   int clock_width, const Theme *t, int zoom) {
+    Scene s = scene_for(sky, sun, weather, (cols + zoom - 1) / zoom, (height + zoom - 1) / zoom,
+                        clock_width / zoom, t);
+    s.zoom = zoom;
+    s.rows = height;
+    s.columns = cols;
+    return s;
+}
+
 /* The lit part ends at an ellipse that sweeps across the disk. */
 static ColorRgb moon_pixel(const Scene *s, int dx, int dy, ColorRgb sky) {
     static const int spots[][2] = {{-2, 2}, {-1, 2}, {-2, 1}, {2, -1}, {1, -2}, {2, -2}, {1, 3}, {-3, -2}};
@@ -271,11 +282,11 @@ int scene_floor(const Scene *s, int x) {
     return y;
 }
 
-static ColorRgb backdrop(const Scene *s, int x, int y, bool *land) {
+static ColorRgb backdrop(const Scene *s, int x, int y, int row, bool *land) {
     int ground = s->land && y < 26 ? terrain(x, s->cols, s->height, y, s->side, false) : 0;
     *land = ground;
     if (ground) return s->ground[ground];
-    ColorRgb sky = sky_color(s->sky, s->height - y / 2, s->height), c = sky;
+    ColorRgb sky = sky_color(s->sky, row, s->rows), c = sky;
     if (s->meteor >= 0) {
         int behind = s->meteor - (x - s->meteor_x) * s->meteor_dir;
         int along = s->meteor - behind;
@@ -300,7 +311,10 @@ static ColorRgb backdrop(const Scene *s, int x, int y, bool *land) {
 
 ColorRgb scene_pixel(const Scene *s, int x, int y) {
     bool land;
-    ColorRgb c = backdrop(s, x, y, &land);
+    int row = s->rows - y / 2;   /* the gradient stays smooth */
+    x /= s->zoom;
+    y /= s->zoom;
+    ColorRgb c = backdrop(s, x, y, row, &land);
     if (!s->visitors || x < 0 || x >= s->cols || y < 0 || y >= 2 * s->height) return c;
     const ScenePixel *p = &s->visitors[y * s->cols + x];
     return p->alpha && (p->front || !land) ? mix(p->color, c, p->alpha) : c;
@@ -309,6 +323,8 @@ ColorRgb scene_pixel(const Scene *s, int x, int y) {
 /* Falling streaks, two half cells tall, each column with its own pace. */
 static ColorRgb rain_over(const Scene *s, int x, int y, ColorRgb c) {
     if (!s->weather.rain || !s->weather.animate) return c;
+    x /= s->zoom;
+    y /= s->zoom;
     unsigned seed = hash((unsigned)x + 9000u);
     if ((int)(seed % 100) >= 4 + s->weather.rain * 36 / 100) return c;
     int loop = 2 * s->height + 6;
@@ -331,11 +347,12 @@ static const char *body_symbol(const Scene *s) {
 }
 
 void draw_sky(const Scene *s, const Theme *t) {
-    for (int r = 1; r <= s->height; r++) {
-        ColorRgb sky = sky_color(s->sky, r, s->height);
-        int y = 2 * (s->height - r);
+    int side = s->side * s->zoom;
+    for (int r = 1; r <= s->rows; r++) {
+        ColorRgb sky = sky_color(s->sky, r, s->rows);
+        int y = 2 * (s->rows - r);
         terminal_move_to(r, 1);
-        for (int x = 0; x < s->cols; x++) {
+        for (int x = 0; x < s->columns; x++) {
             /* Each terminal row holds two vertical pixels. */
             ColorRgb top = rain_over(s, x, y + 1, scene_pixel(s, x, y + 1));
             ColorRgb bottom = rain_over(s, x, y, scene_pixel(s, x, y));
@@ -345,7 +362,7 @@ void draw_sky(const Scene *s, const Theme *t) {
                 terminal_set_fg(bottom);
                 terminal_write("▄");
             } else if (s->stars && same_color(top, sky) && r > 2 &&
-                       (x < s->side || x >= s->cols - s->side) && star % 39 == 0) {
+                       (x < side || x >= s->columns - side) && star % 39 == 0) {
                 /* Stars come out along with the night. Each blinks at its own pace. */
                 unsigned pace = 6 + star / 39 % 17;
                 bool dim = s->weather.animate && (s->weather.ms / 1000 + star / 7 % pace) % pace == 0;

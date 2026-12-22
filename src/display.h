@@ -141,12 +141,13 @@ static inline void sky_path(int elapsed, int length, int cols, int margin,
 typedef struct {
     int scale, clock_width, sky, footer, gap;
     bool stacked, date;
+    int zoom;             /* cells per pixel of the sky */
 } Layout;
 
 /* Rows are budgeted from the outside in. A scale of zero means plain text. */
 static inline Layout layout_for(int rows, int cols, int count, int size,
                                 bool seconds, bool date) {
-    Layout l = {0};
+    Layout l = {.zoom = 1};
     l.footer = rows >= 28 ? 3 : rows >= 4 ? 1 : 0;
     l.stacked = count > 1 && cols < count * 26;
     l.gap = rows >= 28 && count ? 1 : 0;
@@ -176,6 +177,12 @@ static inline Layout layout_for(int rows, int cols, int count, int size,
 /* The whole window for the sky, with the largest digits that fit. */
 static inline Layout rest_layout(int rows, int cols, bool seconds, bool date) {
     Layout l = layout_for(rows, cols, 0, 3, seconds, date);
+    if (cols >= 184 && rows >= 42) {
+        /* Larger pixels for the landscape too, or it would look lost under
+         * an empty sky. The mountains need some room beside the digits. */
+        if ((cols - l.clock_width) / 4 < 16) l = layout_for(rows, cols, 0, 2, seconds, date);
+        l.zoom = 2;
+    }
     l.sky = rows;
     l.footer = 0;
     return l;
