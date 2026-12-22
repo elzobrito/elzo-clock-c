@@ -45,7 +45,7 @@ void config_default(Config *cfg) {
     cfg->widgets[0].argc = 1;
     cfg->widgets[0].command = NULL;
     cfg->widgets[0].refresh_secs = 1;
-    cfg->widgets[0].timeout_secs = 20;
+    cfg->widgets[0].timeout_secs = 45;
 
     /* Widget 1: Agenda Google */
     safe_strncpy(cfg->widgets[1].title, "Agenda Google", sizeof(cfg->widgets[1].title));
@@ -120,7 +120,7 @@ static const char *DEFAULT_CONFIG_CONTENT =
     "title = \"ESAA\"\n"
     "command_argv = [\"eclock-esaa\"]\n"
     "refresh_secs = 1\n"
-    "timeout_secs = 20\n\n"
+    "timeout_secs = 45\n\n"
     "[[widgets]]\n"
     "title = \"Agenda Google\"\n"
     "command_argv = [\"eclock-gcal\"]\n"
@@ -724,7 +724,7 @@ int config_save_esaa_path(const char *config_path, const char *new_path) {
         fputs("title = \"ESAA\"\n", out);
         fputs(new_cmd_line, out);
         fputs("refresh_secs = 1\n", out);
-        fputs("timeout_secs = 20\n", out);
+        fputs("timeout_secs = 45\n", out);
     }
 
     fclose(out);

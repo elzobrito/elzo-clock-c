@@ -89,8 +89,23 @@ printf 'root: %s\n' "$ROOT"
 printf 'cli:  %s\n' "$ESAA_BIN"
 printf '\n'
 
-VERIFY_JSON="$(run_esaa verify 2>/dev/null || true)"
-ELIG_JSON="$(run_esaa eligible 2>/dev/null || true)"
+TMP_VERIFY="$(mktemp)"
+TMP_ELIG="$(mktemp)"
+cleanup_tmp() {
+  rm -f "$TMP_VERIFY" "$TMP_ELIG"
+}
+trap cleanup_tmp EXIT
+
+run_esaa verify >"$TMP_VERIFY" 2>/dev/null &
+PID_VERIFY=$!
+run_esaa eligible >"$TMP_ELIG" 2>/dev/null &
+PID_ELIG=$!
+
+wait "$PID_VERIFY" || true
+wait "$PID_ELIG" || true
+
+VERIFY_JSON="$(cat "$TMP_VERIFY" 2>/dev/null || true)"
+ELIG_JSON="$(cat "$TMP_ELIG" 2>/dev/null || true)"
 
 export ECLOCK_ESAA_VERIFY_JSON="${VERIFY_JSON}"
 export ECLOCK_ESAA_ELIG_JSON="${ELIG_JSON}"
