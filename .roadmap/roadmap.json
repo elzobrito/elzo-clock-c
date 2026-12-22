@@ -7,11 +7,11 @@
     "run": {
       "run_id": "RUN-0001",
       "status": "success",
-      "last_event_seq": 289,
-      "projection_hash_sha256": "bad829c5a393768dae1788c51a0d3374d6f641b75c03a8b05131ac1a907a6021",
+      "last_event_seq": 294,
+      "projection_hash_sha256": "23f92041a42cb3fc6dc644aedc9d732b7534cdeb4830d06b9f79f2bbe791377c",
       "verify_status": "ok"
     },
-    "updated_at": "2026-12-22T02:12:57Z"
+    "updated_at": "2026-12-22T02:15:05Z"
   },
   "project": {
     "name": "esaa-core",
@@ -856,16 +856,51 @@
         ]
       },
       "completed_at": "2026-12-22T02:12:57Z"
+    },
+    {
+      "task_id": "ECLOCK-DOC-SERRA",
+      "task_kind": "spec",
+      "title": "Mostrar o relógio Serra Lunar no README público",
+      "description": "Complementar push de /home/elzobrito/desenvolvimento/elzo-clock-c com captura real em docs/serra-lunar.svg e link no README.md solicitado. Usar dados simulados, atualizar o nome do tema e validar o arquivo. Sem mudanças no aplicativo ou configuração pessoal.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "README.md"
+      ],
+      "outputs": {
+        "files": [
+          "README.md",
+          "docs/serra-lunar.svg"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "README.md"
+      ],
+      "task_type": "maintenance",
+      "acceptance_criteria": [
+        "Imagem real no topo do README com caminho relativo e dados de exemplo."
+      ],
+      "assigned_to": "agent-spec",
+      "started_at": "2026-12-22T02:14:30Z",
+      "verification": {
+        "checks": [
+          "Captura VTE real do eclock instalado 1634x954 com widgets simulados. SVG autocontido, dimensões e caminho relativo conferidos."
+        ]
+      },
+      "completed_at": "2026-12-22T02:15:05Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 28
+      "done": 29
     },
     "by_kind": {
       "impl": 24,
       "qa": 3,
-      "spec": 1
+      "spec": 2
     }
   }
 }
