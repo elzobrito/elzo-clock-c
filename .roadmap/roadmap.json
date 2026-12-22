@@ -7,11 +7,11 @@
     "run": {
       "run_id": "RUN-0001",
       "status": "success",
-      "last_event_seq": 440,
-      "projection_hash_sha256": "b567e0fe6e8d03a0ddf9a45a3f0d53ae8c2d9bcca4855d53e50cf13aeb8d923d",
+      "last_event_seq": 463,
+      "projection_hash_sha256": "2023d3fe796fdbdf1eff72cafd367843095ab3f03c74f89b72b1862917239f58",
       "verify_status": "ok"
     },
-    "updated_at": "2026-12-22T22:50:03Z"
+    "updated_at": "2026-12-22T23:58:17Z"
   },
   "project": {
     "name": "esaa-core",
@@ -1862,7 +1862,7 @@
       "task_kind": "impl",
       "title": "Visitas de feriados, cotidiano, programador e aniversários",
       "description": "Pedido do usuário em 2026-12-22 (Faça todas, inclusive o bolo de aniversário!): 37 visitas novas da lista aprovada e um bolo nos aniversários do config.toml. Nomes e datas de aniversário ficam só na configuração local, nunca no repositório. Usa arquivos já liberados pelo usuário: include/config.h, Makefile, README.md.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [
         "src/stage.c",
@@ -1918,14 +1918,15 @@
           "AC1:note:39 cenas novas (37 da lista, bolo e quarta-feira às 16h pedida depois), conferidas em imagem; v percorreu as 66 no programa real com ASan, saída 0. 46/46 testes, também com ASan+UBSan.",
           "AC2:note:Carnaval, Sexta-feira Santa, Páscoa e Corpus Christi conferidos em teste para 2024 a 2038, sem rede. Aniversários só no config.toml local; exemplos usam nomes fictícios."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T23:57:59Z"
     },
     {
       "task_id": "ECLOCK-RELEASE-FERIADOS",
       "task_kind": "impl",
       "title": "Instalar visitas de feriados e cotidiano",
       "description": "Instalar bin/eclock em ~/.local/bin com backup e acrescentar a opção birthdays ao config.toml local, como o usuário pediu. Sem commit ou push.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [],
       "outputs": {
@@ -1944,14 +1945,15 @@
         "checks": [
           "AC1:note:cmp idêntico; backups eclock-165001e0.62q5Aa e config-VO3msh.toml conferidos; diff da configuração com uma única linha nova."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T23:58:00Z"
     },
     {
       "task_id": "ECLOCK-CONFIG-BOLO",
       "task_kind": "impl",
       "title": "Completar a opção birthdays da configuração local",
       "description": "Pedido do usuário: acrescentar mais um aniversário ao config.toml local, com backup. Os dados ficam só na configuração, fora do repositório.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [],
       "outputs": {
@@ -1970,14 +1972,15 @@
         "checks": [
           "AC1:note:diff com uma única linha; leitura conferida com config_load; backup config-9kWfIn.toml."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T23:58:01Z"
     },
     {
       "task_id": "ECLOCK-CONFIG-BOLO-NOME",
       "task_kind": "impl",
       "title": "Colocar o nome que faltava em birthdays",
       "description": "Pedido do usuário: completar o nome de um aniversário no config.toml local, com backup. Os dados ficam só na configuração, fora do repositório.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [],
       "outputs": {
@@ -1996,14 +1999,15 @@
         "checks": [
           "AC1:note:diff com uma única linha; leitura conferida com config_load; backup config-ICPIFH.toml."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T23:58:02Z"
     },
     {
       "task_id": "ECLOCK-DESCANSO-TELA",
       "task_kind": "impl",
       "title": "Modo descanso de tela e mais visitas",
       "description": "Pedido do usuário em 2026-12-22 (sim, pode fazer, com a tecla e a entrada automática): tecla f e entrada após um tempo sem teclas escondem os painéis, com visitas em sequência; mais cenas do cotidiano e aviões com frases, inclusive a do mundial. Usa arquivos já liberados pelo usuário: include/config.h, include/app.h, README.md.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [
         "src/daily.c",
@@ -2059,14 +2063,15 @@
           "AC1:note:PTY com ASan em 80x24, 160x45 e 204x45/50: f, entrada após 1 minuto e volta por tecla funcionam, saída 0. 48/48 testes, também com ASan+UBSan. Corrigido também o dia inteiro contar como fim de tarde, o que escondia as visitas diurnas.",
           "AC2:note:Faixas voam para a esquerda e se leem do começo; frases e ditados do Chapolin (pedido posterior do usuário) avançam uma posição por visita."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T23:58:04Z"
     },
     {
       "task_id": "ECLOCK-LETRAS-PARENTESES",
       "task_kind": "impl",
       "title": "Desenhar parênteses nas faixas",
       "description": "Complemento de ECLOCK-DESCANSO-TELA: src/stage.c ficou fora dos alvos. Uma das frases usa parênteses.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [
         "src/stage.c"
@@ -2089,14 +2094,15 @@
         "checks": [
           "AC1:note:Testado junto com ECLOCK-DESCANSO-TELA, 48/48."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T23:58:05Z"
     },
     {
       "task_id": "ECLOCK-RELEASE-DESCANSO",
       "task_kind": "impl",
       "title": "Instalar o descanso de tela",
       "description": "Instalar bin/eclock em ~/.local/bin com backup e ligar rest_after = 10 no config.toml local, como o usuário pediu. Sem commit ou push.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [],
       "outputs": {
@@ -2115,14 +2121,15 @@
         "checks": [
           "AC1:note:cmp idêntico; backups eclock-a886e4b6.rCUUiZ e config-JMJbCL.toml conferidos; uma única linha nova na configuração; binário instalado executado em PTY, saída 0."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T23:58:06Z"
     },
     {
       "task_id": "ECLOCK-CHAPOLIN-ROSTO",
       "task_kind": "impl",
       "title": "Tirar a barba do Chapolin",
       "description": "O desenho do rosto parecia ter barba. Pedido do usuário.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [
         "src/daily.c"
@@ -2145,14 +2152,15 @@
         "checks": [
           "AC1:note:Imagem conferida com a boca aberta e fechada; 48/48 testes, também com ASan+UBSan."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T23:58:07Z"
     },
     {
       "task_id": "ECLOCK-RELEASE-CHAPOLIN",
       "task_kind": "impl",
       "title": "Instalar o Chapolin sem barba",
       "description": "Instalar bin/eclock em ~/.local/bin com backup. Sem commit ou push.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [],
       "outputs": {
@@ -2171,14 +2179,15 @@
         "checks": [
           "AC1:note:cmp idêntico; backup eclock-94f73f91.DDQ8F1 conferido; binário instalado executado em PTY, saída 0."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T23:58:08Z"
     },
     {
       "task_id": "ECLOCK-PUBLICAR-DESCANSO",
       "task_kind": "impl",
       "title": "Publicar feriados e descanso de tela",
       "description": "Commit na main e push para origin, autorizados pelo usuário: visitas novas, aniversários e descanso de tela.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [],
       "outputs": {
@@ -2197,17 +2206,114 @@
         "checks": [
           "AC1:note:Commit ca741db testado em cópia limpa (48 testes C, 25 Python), binário igual ao instalado; origin/main conferido por ls-remote."
         ]
-      }
+      },
+      "completed_at": "2026-12-22T23:58:10Z"
+    },
+    {
+      "task_id": "ECLOCK-DESCANSO-PROPORCAO",
+      "task_kind": "impl",
+      "title": "Dar proporção à tela cheia",
+      "description": "No descanso de tela só os números cresciam, e o céu parecia esticado. Desenhar a cena inteira com pixels do dobro do tamanho em janelas grandes.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "src/scene.c",
+        "src/scene.h",
+        "src/app.c",
+        "src/display.h",
+        "src/visitors.h",
+        "tests/test_layout.c",
+        "tests/test_runner.c"
+      ],
+      "outputs": {
+        "files": [
+          "src/scene.c",
+          "src/scene.h",
+          "src/app.c",
+          "src/display.h",
+          "src/visitors.h",
+          "tests/test_layout.c",
+          "tests/test_runner.c"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "maintenance",
+      "acceptance_criteria": [
+        "Paisagem, sol e visitas dobram de tamanho sem deformar; modo normal idêntico; testes passando."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T23:40:52Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Modo normal idêntico byte a byte em 234 comparações; todas as cenas em tela cheia via PTY com ASan, saída 0; 48/48 testes; imagens conferidas em 238x55 e 204x50."
+        ]
+      },
+      "completed_at": "2026-12-22T23:58:11Z"
+    },
+    {
+      "task_id": "ECLOCK-RELEASE-PROPORCAO",
+      "task_kind": "impl",
+      "title": "Instalar a tela cheia proporcional",
+      "description": "Instalar bin/eclock em ~/.local/bin com backup. Sem commit ou push.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Binário idêntico ao compilado, backup conferido e execução limpa."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T23:43:56Z",
+      "verification": {
+        "checks": [
+          "AC1:note:cmp idêntico; backup eclock-53c8f23c.cSPADk; binário instalado executado em PTY, saída 0."
+        ]
+      },
+      "completed_at": "2026-12-22T23:58:12Z"
+    },
+    {
+      "task_id": "ECLOCK-PUBLICAR-PROPORCAO",
+      "task_kind": "impl",
+      "title": "Publicar a tela cheia proporcional",
+      "description": "Commit na main e push para origin, autorizados pelo usuário.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Commit testado em cópia limpa e origin/main igual ao HEAD local."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T23:57:45Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Commit aa18d9d testado em cópia limpa (48 testes C, 25 Python), igual ao instalado; origin/main conferido por ls-remote."
+        ]
+      },
+      "completed_at": "2026-12-22T23:58:17Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 53,
-      "review": 10,
+      "done": 66,
       "todo": 1
     },
     "by_kind": {
-      "impl": 58,
+      "impl": 61,
       "qa": 3,
       "spec": 3
     }
