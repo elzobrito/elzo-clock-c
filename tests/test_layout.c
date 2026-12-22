@@ -447,7 +447,9 @@ static int visit_column(Visitors *v, VisitorKind kind, long long t) {
 void test_visitor_sides(void) {
     Visitors *v = visitors_new();
     for (int k = 0; k < VISITOR_KINDS; k++) {
-        if (k == FIREFLIES) continue;   /* on both sides at once */
+        /* On both sides at once, in the middle or always the same way. */
+        if (k == FIREFLIES || k == FIREWORKS || k == CANDLES || k == VALENTINES || k == WEDNESDAY || k == BIRTHDAY ||
+            k == BANNER || k == MUNDIAL || k == FOOTBALL) continue;
         int a = visit_column(v, (VisitorKind)k, 2500), b = visit_column(v, (VisitorKind)k, 2500);
         TEST_ASSERT(a >= 0 && b >= 0 && abs(a + b - 149) <= 3, "the next visit mirrors the last one");
         TEST_ASSERT((a < 75) != (b < 75) || k == HERO || k == CAT, "opposite sides");
@@ -465,4 +467,158 @@ void test_toggle_panels(void) {
         TEST_ASSERT(app.config.clock.panels == (i < 3 ? night[i] : day[i - 3]), "first press inverts the panels");
     }
     TEST_ASSERT(app.prompt_status_is_error, "says when the choice was not saved");
+}
+
+static VisitorKind day_kind(int year, int month, int day, int weekday, int hour) {
+    Omens o = {.year = year, .month = month - 1, .day = day, .weekday = weekday, .hour = hour};
+    VisitorKind best = NOBODY;
+    for (int k = FIREWORKS; k <= PROGRAMMERS; k++)
+        if (visitor_weight((VisitorKind)k, &o)) best = (VisitorKind)k;
+    return best;
+}
+
+void test_visitor_calendar(void) {
+    static const struct { int year, month, day; VisitorKind kind; } days[] = {
+        {2027, 1, 1, HAMMOCK}, {2027, 1, 25, BUS}, {2027, 2, 5, NOBODY}, {2027, 2, 6, CARNIVAL},
+        {2027, 2, 9, CARNIVAL}, {2027, 2, 10, NOBODY}, {2027, 3, 26, REHEARSAL}, {2027, 3, 28, EASTER},
+        {2027, 5, 27, CARPET}, {2024, 3, 31, EASTER}, {2024, 2, 13, CARNIVAL}, {2025, 4, 20, EASTER},
+        {2026, 4, 5, EASTER}, {2038, 4, 25, EASTER}, {2027, 4, 1, PRANK}, {2027, 4, 21, TOOTH},
+        {2027, 5, 1, DAY_OFF}, {2027, 6, 12, VALENTINES}, {2027, 7, 9, STEAM_TRAIN}, {2027, 9, 7, CRY},
+        {2027, 9, 13, PROGRAMMERS}, {2028, 9, 12, PROGRAMMERS}, {2028, 9, 13, NOBODY},
+        {2027, 10, 12, TRAMPOLINE}, {2027, 11, 2, CANDLES}, {2027, 11, 15, MARSHAL},
+        {2027, 11, 20, CAPOEIRA}, {2027, 12, 25, BEACH_SANTA}, {2027, 12, 26, NOBODY}
+    };
+    for (size_t i = 0; i < sizeof(days) / sizeof(days[0]); i++)
+        TEST_ASSERT(day_kind(days[i].year, days[i].month, days[i].day, 2, 12) == days[i].kind, "each one on its date");
+    TEST_ASSERT(day_kind(2027, 1, 1, 5, 0) == FIREWORKS, "fireworks at night");
+    TEST_ASSERT(day_kind(2027, 5, 9, 0, 12) == MOTHERS && day_kind(2027, 5, 2, 0, 12) == NOBODY, "second Sunday of May");
+    TEST_ASSERT(day_kind(2027, 8, 8, 0, 12) == FATHERS && day_kind(2027, 8, 15, 0, 12) == NOBODY, "second Sunday of August");
+    for (int k = FIREWORKS; k <= BIRTHDAY; k++) {
+        bool ever = false;
+        for (int day = 0; day < 366 * 24 && !ever; day++) {
+            time_t t = 1798772400 + day * 3600LL;    /* 2027 */
+            struct tm now;
+            gmtime_r(&t, &now);
+            Omens o = {.year = now.tm_year + 1900, .month = now.tm_mon, .day = now.tm_mday, .weekday = now.tm_wday,
+                       .hour = now.tm_hour, .night = now.tm_hour < 5 || now.tm_hour > 18, .rain = day % 3 ? 0 : 50,
+                       .birthday = now.tm_mday == 7};
+            ever = visitor_weight((VisitorKind)k, &o) > 0;
+        }
+        TEST_ASSERT(ever, "nobody is forgotten");
+    }
+}
+
+static VisitorKind arrival(Visitors *v, struct tm now, long long ms) {
+    Digits d = {.x = 20, .step = 14, .top = 32, .scale = 2};
+    Scene s = visit_scene(150, 20, ms);
+    visitors_update(v, &s, &d, &now, ms, true);
+    VisitorKind kind = visitors_current(v);
+    visitors_start(v, NOBODY, 0, 0);
+    return kind;
+}
+
+void test_punctual_visitors(void) {
+    const long long start = 1800000000000LL;
+    Visitors *v = visitors_new();
+    struct tm wed = {.tm_wday = 3, .tm_hour = 15, .tm_min = 59, .tm_mon = 5, .tm_mday = 9, .tm_year = 127, .tm_yday = 159};
+    TEST_ASSERT(arrival(v, wed, start) == NOBODY, "not yet");
+    wed.tm_hour = 16; wed.tm_min = 0;
+    TEST_ASSERT(arrival(v, wed, start + 1000) == WEDNESDAY, "16h on the dot");
+    TEST_ASSERT(arrival(v, wed, start + 2000) == NOBODY, "once is enough");
+    wed.tm_wday = 4; wed.tm_yday++; wed.tm_mday++;
+    TEST_ASSERT(arrival(v, wed, start + 3000) == NOBODY, "not on Thursdays");
+    struct tm year = {.tm_mday = 1, .tm_year = 128, .tm_wday = 6};
+    TEST_ASSERT(arrival(v, year, start + 4000) == FIREWORKS, "midnight");
+
+    TEST_ASSERT(visitors_lag(v, start) == 0, "honest clock");
+    visitors_start(v, PRANK, start, 1);
+    int lags[] = {0, 0, 0, 2, 4, 6, 0, 0};
+    for (int i = 0; i < 8; i++) TEST_ASSERT(visitors_lag(v, start + i * 1000 + 500) == lags[i], "three seconds backwards");
+    visitors_free(v);
+}
+
+void test_narrow_visits(void) {
+    /* Long names, odd letters and the smallest header that has room. */
+    const long long start = 1800000000000LL;
+    Birthday list[] = {{1, 1, "Conceição d'Ávila Müller"}, {2, 2, "Zoë"}, {3, 3, ""}, {4, 4, "\xe2\x98\x83 \xc3"}};
+    struct tm now = {.tm_hour = 12, .tm_mday = 9};
+    Digits d = {.x = 12, .step = 7, .top = 25, .scale = 1};
+    Visitors *v = visitors_new();
+    visitors_birthdays(v, list, 4);
+    for (int k = FIREWORKS; k < VISITOR_KINDS; k++)
+        /* Every proverb, and a few of everything else. */
+        for (unsigned seed = 0; seed < 25; seed += k == CHAPOLIN ? 1 : k == BIRTHDAY ? 5 : 13) {
+            visitors_start(v, (VisitorKind)k, start, seed);
+            int frames = 0;
+            for (long long t = 0; visitors_current(v) == k && frames < 600; t += 200, frames++) {
+                Scene s = visit_scene(80, 17, start + t);
+                visitors_update(v, &s, &d, &now, start + t, false);
+            }
+            TEST_ASSERT(frames > 20 && frames < 600, "every scene ends in a small window too");
+        }
+    visitors_free(v);
+}
+
+void test_rest_mode(void) {
+    App app = {0};
+    app.config.sky.animations = app.show_seconds = app.show_date = true;
+    app.visitors = visitors_new();
+    app.config.sky.rest_after = 1;
+    struct timespec ts;
+    clock_gettime(CLOCK_REALTIME, &ts);
+    long long ms = ts.tv_sec * 1000LL + ts.tv_nsec / 1000000;
+    app.last_key = ms - 50000;
+    app_tick(&app);
+    TEST_ASSERT(!app.resting, "still time to go");
+    app.last_key = ms - 61000;
+    app.prompt_active = true;
+    app_tick(&app);
+    TEST_ASSERT(!app.resting, "never while typing a path");
+    app.prompt_active = false;
+    TEST_ASSERT(app_tick(&app) && app.resting, "a minute without keys");
+    TEST_ASSERT(!app_wake(&app, 'v') && app.resting, "visits can still be called");
+    TEST_ASSERT(app_wake(&app, 's') && !app.resting, "any other key only brings the panels back");
+    TEST_ASSERT(!app_wake(&app, 's'), "then keys work as usual");
+    app_tick(&app);
+    TEST_ASSERT(!app.resting, "the wait starts over");
+    app.config.sky.rest_after = 0;
+    app.last_key = 0;
+    app_tick(&app);
+    TEST_ASSERT(!app.resting, "off by default");
+    app_rest(&app, true);
+    TEST_ASSERT(app.resting, "by hand");
+    visitors_free(app.visitors);
+    for (int rows = 1; rows < 60; rows += 7)
+        for (int cols = 10; cols < 220; cols += 30) {
+            Layout l = rest_layout(rows, cols, true, true);
+            TEST_ASSERT(l.sky == rows && !l.footer && l.clock_width <= cols, "the sky takes the whole window");
+        }
+}
+
+void test_rest_variety(void) {
+    Digits d = {.x = 20, .step = 14, .top = 32, .scale = 2};
+    struct tm now = {.tm_hour = 12, .tm_wday = 2, .tm_mon = 7, .tm_mday = 18, .tm_year = 127, .tm_yday = 229};
+    long long ms = 1800000000000LL;
+    Visitors *v = visitors_new();
+    visitors_hurry(v, true, ms);
+    int times[VISITOR_KINDS] = {0}, visits = 0;
+    VisitorKind last = NOBODY;
+    for (long long from = ms; ms < from + 20 * 60000 && visits < 25; ms += 200) {
+        Scene s = visit_scene(150, 20, ms);
+        visitors_update(v, &s, &d, &now, ms, true);
+        VisitorKind kind = visitors_current(v);
+        if (kind != last && kind != NOBODY) { times[kind]++; visits++; }
+        last = kind;
+    }
+    int kinds = 0;
+    for (int k = 0; k < VISITOR_KINDS; k++) kinds += times[k] > 0;
+    TEST_ASSERT(visits == 25 && kinds >= 20, "one after another, hardly ever repeating");
+    TEST_ASSERT(!times[BATS] && times[FLOCK] + times[BALLOON] + times[KITE] + times[TOUCAN] + times[VULTURE] >= 2,
+                "noon belongs to the birds, not to the bats");
+    visitors_hurry(v, false, ms);
+    visitors_start(v, NOBODY, 0, 0);
+    Scene s = visit_scene(150, 20, ms + 60000);
+    visitors_update(v, &s, &d, &now, ms + 60000, true);
+    TEST_ASSERT(visitors_current(v) == NOBODY, "back to the usual pace");
+    visitors_free(v);
 }

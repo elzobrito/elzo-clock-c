@@ -1,4 +1,4 @@
-#include "visitors.h"
+#include "stage.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -18,204 +18,17 @@ struct Visitors {
     bool stuck;
     ScenePixel *pixels;
     int capacity;
+    Birthday birthdays[ECLOCK_MAX_BIRTHDAYS];
+    int birthday_count;
+    bool hurry, seen[VISITOR_KINDS];
+    unsigned visits, turns[VISITOR_KINDS];
+    int punctual;             /* last day someone came on the dot */
 };
-
-/* ---- Canvas ---------------------------------------------------------- */
-
-typedef struct {
-    ScenePixel *px;
-    int w, h;
-    bool front;               /* in front of the mountains */
-    bool mirror;
-    int shade;                /* percent of night over what does not glow */
-    ColorRgb outline;         /* stands out from the current sky */
-    const Scene *scene;
-    const Digits *digits;
-    const struct tm *now;
-    unsigned seed;
-} Canvas;
-
-static int smaller(int a, int b) { return a < b ? a : b; }
-static int larger(int a, int b) { return a > b ? a : b; }
-
-static void put(Canvas *c, int x, int y, ColorRgb color, int alpha) {
-    if (c->mirror) x = c->w - 1 - x;
-    if (x < 0 || x >= c->w || y < 0 || y >= c->h || alpha <= 0) return;
-    ScenePixel *p = &c->px[y * c->w + x];
-    if (p->alpha && alpha < 100) color = mix(color, p->color, alpha);
-    p->color = color;
-    p->alpha = (uint8_t)larger(p->alpha, smaller(alpha, 100));
-    p->front = c->front;
-}
-
-static const ColorRgb NIGHT_TINT = {24, 26, 58};
-
-static ColorRgb shaded(const Canvas *c, ColorRgb color) {
-    return mix(NIGHT_TINT, color, c->shade);
-}
-
-/* One letter per color. Uppercase and lowercase are related tones. */
-static bool ink(const Canvas *c, char name, ColorRgb *out) {
-    static const struct { char name; ColorRgb color; } inks[] = {
-        {'k', {30, 30, 38}},    {'K', {82, 86, 100}},   {'g', {150, 156, 168}},
-        {'w', {246, 246, 242}}, {'r', {216, 54, 50}},   {'o', {240, 138, 42}},
-        {'y', {250, 208, 66}},  {'b', {146, 92, 56}},   {'d', {92, 56, 38}},
-        {'B', {214, 152, 84}},  {'p', {242, 158, 168}}, {'s', {238, 190, 150}},
-        {'n', {54, 98, 184}},   {'c', {134, 214, 238}}, {'e', {96, 184, 88}},
-        {'E', {44, 118, 66}},   {'m', {134, 78, 176}}
-    };
-    if (name == '*') { *out = (ColorRgb){255, 238, 150}; return true; }
-    if (name == '!') { *out = (ColorRgb){255, 64, 52}; return true; }
-    if (name == 'S') { *out = c->outline; return true; }
-    for (int i = 0; i < COUNT(inks); i++)
-        if (inks[i].name == name) { *out = shaded(c, inks[i].color); return true; }
-    return false;
-}
-
-typedef const char *const Art[];
-
-static int art_width(const char *const *art) {
-    int w = 0;
-    for (; *art; art++) w = larger(w, (int)strlen(*art));
-    return w;
-}
-
-static int art_height(const char *const *art) {
-    int h = 0;
-    while (art[h]) h++;
-    return h;
-}
-
-/* (x, y) is the lower left corner. Quarter turns are clockwise. */
-static void turned(Canvas *c, const char *const *art, int x, int y, bool flip, int turns) {
-    int w = art_width(art), h = art_height(art);
-    for (int r = 0; r < h; r++) {
-        int len = (int)strlen(art[r]);
-        for (int i = 0; i < len; i++) {
-            ColorRgb color;
-            if (!ink(c, art[r][i], &color)) continue;
-            int dx = flip ? w - 1 - i : i, dy = h - 1 - r, tmp;
-            switch (turns & 3) {
-                case 1: tmp = dx; dx = dy; dy = w - 1 - tmp; break;
-                case 2: dx = w - 1 - dx; dy = h - 1 - dy; break;
-                case 3: tmp = dx; dx = h - 1 - dy; dy = tmp; break;
-                default: break;
-            }
-            put(c, x + dx, y + dy, color, 100);
-        }
-    }
-}
-
-static void stamp(Canvas *c, const char *const *art, int x, int y) {
-    turned(c, art, x, y, false, 0);
-}
-
-static void dot(Canvas *c, int x, int y, char name, int alpha) {
-    ColorRgb color;
-    if (ink(c, name, &color)) put(c, x, y, color, alpha);
-}
-
-static void box(Canvas *c, int x, int y, int w, int h, char name, int alpha) {
-    for (int j = 0; j < h; j++)
-        for (int i = 0; i < w; i++) dot(c, x + i, y + j, name, alpha);
-}
-
-/* Three by five letters, one octal digit per row. 'a' is an accented A. */
-static const char *letter(char ch) {
-    static const char *const alphabet[] = {
-        "25755", "65656", "34443", "65556", "74647", "74644", "34553", "55755", "72227",
-        "11152", "55655", "44447", "57755", "65555", "75557", "65644", "25563", "65655",
-        "34216", "72222", "55557", "55552", "55775", "55255", "55222", "71247"
-    };
-    switch (ch) {
-        case '1': return "26227";
-        case '2': return "61247";
-        case '3': return "61216";
-        case '?': return "61202";
-        case '!': return "22202";
-        case 'a': return "25755";
-        default: return ch >= 'A' && ch <= 'Z' ? alphabet[ch - 'A'] : "00000";
-    }
-}
-
-static int text_width(const char *s) { return 4 * (int)strlen(s) - 1; }
-
-static void text(Canvas *c, const char *s, int x, int y, char name) {
-    /* Words never read backwards, even when the scene does. */
-    bool mirror = c->mirror;
-    if (mirror) x = c->w - x - text_width(s);
-    c->mirror = false;
-    for (; *s; s++, x += 4) {
-        const char *rows = letter(*s);
-        for (int r = 0; r < 5; r++)
-            for (int i = 0; i < 3; i++)
-                if ((rows[r] - '0') >> (2 - i) & 1) dot(c, x + i, y + 4 - r, name, 100);
-        if (*s == 'a') dot(c, x + 1, y + 6, name, 100);
-    }
-    c->mirror = mirror;
-}
-
-static void plate(Canvas *c, const char *s, int x, int y, char back, char front) {
-    box(c, x, y, text_width(s) + 4, 7, back, 100);
-    text(c, s, x + 2, y + 1, front);
-}
-
-static int bubble_width(const char *s) { return text_width(s) + 4; }
-
-static void bubble(Canvas *c, const char *s, int x, int y) {
-    int w = bubble_width(s);
-    box(c, x + 1, y, w - 2, 7, 'w', 100);
-    box(c, x, y + 1, w, 5, 'w', 100);
-    text(c, s, x + 2, y + 1, 'k');
-}
-
-/* Behind whoever speaks, where the digits do not cover the words. */
-static void say(Canvas *c, const char *s, int x, int y) {
-    bubble(c, s, x - bubble_width(s) - 2, y);
-    dot(c, x - 2, y + 3, 'w', 100);
-}
-
-/* ---- Movement -------------------------------------------------------- */
-
-static int at(long long t, int speed) { return (int)(t * speed / 1000); }
-static int frame(long long t, int ms, int count) { return (int)(t / ms % count); }
-static int wave(long long t, int period, double size) {
-    return (int)lround(size * sin(2 * 3.14159265358979323846 * (double)(t % period) / period));
-}
-static double between(long long t, long long from, long long to) {
-    if (t <= from) return 0;
-    if (t >= to) return 1;
-    double f = (double)(t - from) / (double)(to - from);
-    return f * f * (3 - 2 * f);
-}
-static int slide(int a, int b, double f) { return a + (int)lround((b - a) * f); }
-
-static unsigned noise(unsigned x) {
-    x = (x ^ x >> 16) * 0x45d9f3bu;
-    x = (x ^ x >> 16) * 0x45d9f3bu;
-    return x ^ x >> 16;
-}
-
-/* The free strip above the digits. Taller drawings reach down behind them. */
-static int altitude(const Canvas *c, int tall) {
-    int high = larger(0, c->h - tall), low = smaller(c->digits->top, high);
-    return low + (int)(c->seed / 7 % (unsigned)(high - low + 1));
-}
-
-/* Highest point of the closest ridge under a walker. */
-static int footing(const Canvas *c, int x, int w) {
-    int top = 0;
-    for (int i = 1; i < w - 1; i++) {
-        int px = c->mirror ? c->w - 1 - x - i : x + i;
-        if (px >= 0 && px < c->w) top = larger(top, scene_floor(c->scene, px));
-    }
-    return top;
-}
 
 /* ---- Drawings -------------------------------------------------------- */
 
-static Art BIRD_UP = {"S...S", "SS.SS", "..S..", NULL};
-static Art BIRD_DOWN = {"..S..", ".SSS.", "S...S", NULL};
+Art BIRD_UP = {"S...S", "SS.SS", "..S..", NULL};
+Art BIRD_DOWN = {"..S..", ".SSS.", "S...S", NULL};
 
 static Art JET = {
     "..n................", "..nn...............", "..nnn..............",
@@ -234,7 +47,7 @@ static Art AIR_BALLOON = {
 };
 static Art BAT_UP = {"S.....S", "SS.S.SS", ".SSSSS.", "...S...", NULL};
 static Art BAT_DOWN = {"...S...", ".SSSSS.", "SS.S.SS", "S.....S", NULL};
-static Art PERCHED = {
+Art PERCHED = {
     "....ggg..", "....gkgo.", "....gg...", "..kkkk...", ".kkkkkk..",
     "kkkkkkk..", "kkkkkk...", "k..g.g...", NULL
 };
@@ -257,20 +70,20 @@ static Art COW_KICK = {
     "..........k.k", "b.........www", ".wwwwwwwwwwkw", "wkkwwwkkwwwpp", "wkkwwwwkkww..",
     "wwwwwwwwwww..", "w..w..p.w.w..", "k...k..k...k.", NULL
 };
-static Art CAPYBARA_A = {
+Art CAPYBARA_A = {
     ".........dd...", "........bbbbbb", "........bbkbbb", ".bbbbbbbbbbbbd", "bbbbbbbbbbbbbd",
     "bbbbbbbbbbbb..", "bbbbbbbbbbb...", ".bbbbbbbbb....", "..d.d..d.d....", NULL
 };
-static Art CAPYBARA_B = {
+Art CAPYBARA_B = {
     ".........dd...", "........bbbbbb", "........bbkbbb", ".bbbbbbbbbbbbd", "bbbbbbbbbbbbbd",
     "bbbbbbbbbbbb..", "bbbbbbbbbbb...", ".bbbbbbbbb....", ".d.d....d.d...", NULL
 };
-static Art CHICK = {".yy.", ".yko", "yyy.", NULL};
-static Art BOY_A = {
+Art CHICK = {".yy.", ".yko", "yyy.", NULL};
+Art BOY_A = {
     "..ddd.s", "..dss.r", "..sss.r", ".rrrrr.", "sr.rr..", "..rrr..", "..nnn..",
     ".nn.nn.", "nn...n.", "k....kk", NULL
 };
-static Art BOY_B = {
+Art BOY_B = {
     "..ddd.s", "..dss.r", "..sss.r", ".rrrrr.", "s.rrr..", "..rrr..", "..nnn..",
     "..nnn..", "...nn..", "...kk..", NULL
 };
@@ -282,15 +95,15 @@ static Art UMBRELLA_ART = {
     "......k......", "...rrwwwrr...", "..rrrwwwrrr..", ".rrrrwwwrrrr.", "rrrrrwwwrrrrr",
     "r..r..K..r..r", "......K......", "......K......", "......K.K....", "......KK.....", NULL
 };
-static Art CAT_WALK_A = {
+Art CAT_WALK_A = {
     "o........o.o", "o........ooo", "oo.......kok", ".oooooooooop", "..oBooBoooo.",
     "..o.o...o.o.", "..w.w...w.w.", NULL
 };
-static Art CAT_WALK_B = {
+Art CAT_WALK_B = {
     ".o.......o.o", "o........ooo", "oo.......kok", ".oooooooooop", "..oBooBoooo.",
     "...oo...oo..", "...ww...ww..", NULL
 };
-static Art CAT_SLEEP = {
+Art CAT_SLEEP = {
     "........o.o.", "..oooo..ooo.", ".oBooBooooo.", "ooBooBokoko.", "oooooooopoo.", NULL
 };
 static Art HERO_ART = {
@@ -327,11 +140,11 @@ static Art MOTORBIKE = {
     "yyyynnnn...K....", "rrrrnnnnrrrrK...", "..rrrrrrrrrrr...", ".KKK.ggggg.KKK..",
     "KgggK.....KgggK.", "KgggK.....KgggK.", ".KKK.......KKK..", NULL
 };
-static Art DOG_A = {
+Art DOG_A = {
     "B........B.B..", ".B.......BBB..", ".BB......BkBBk", "..BBBBBBBBBBp.", "..BBBBBBBBB...",
     "..BBBBBBBB....", ".B.B....B.B...", "B...B..B...B..", NULL
 };
-static Art DOG_B = {
+Art DOG_B = {
     ".........B.B..", "BB.......BBB..", ".BB......BkBBk", "..BBBBBBBBBBp.", "..BBBBBBBBB...",
     "..BBBBBBBB....", "...BB..BB.....", "...B.BB.B.....", NULL
 };
@@ -482,20 +295,31 @@ static bool fireflies(Canvas *c, long long t) {
 }
 
 static bool banner(Canvas *c, long long t) {
-    static const char *const words[] = {"BEBA aGUA", "Ja SALVOU?", "SEXTOU!"};
-    const char *s = words[c->now->tm_wday == 5 ? 2 : c->seed / 11 % 2];
+    static const char *const words[] = {
+        "BEBA ÁGUA", "FUNCIONA NA MINHA MÁQUINA", "ESSA REUNIÃO PODIA SER UM E-MAIL", "JÁ SALVOU?",
+        "NÃO MEXE QUE TÁ FUNCIONANDO", "TÔ CHEGANDO! (SAINDO DO BANHO)", "É BISCOITO OU BOLACHA?",
+        "O CAFÉ ACABOU. BOA SORTE", "SEGUNDA EU COMEÇO A DIETA", "SEU PACOTE SAIU DE CURITIBA",
+        "VENDO FUSCA 78, ÚNICO DONO", "SÓ MAIS UM EPISÓDIO", "QUEM PEGOU MEU POTE?",
+        "ARRUMA ESSA POSTURA!", "O SALÁRIO CAIU. E NÃO LEVANTOU", "ALGUÉM VIU MEU CARREGADOR?",
+        "NA VOLTA A GENTE COMPRA", "LEVA UM CASACO!", "JÁ TENTOU REINICIAR?", "MÃE, TÔ NO CÉU!"
+    };
+    /* Always leftwards, so that the sentence starts from its beginning. */
+    c->mirror = true;
+    const char *s = c->now->tm_wday == 5 && c->turn % 3 == 0 ? "SEXTOU!" : words[c->turn % COUNT(words)];
     int w = text_width(s) + 6, x = at(t, 13) - 13, y = altitude(c, 8);
+    int tall = text_height(s) > 7 ? 9 : 8;
+    if (tall > 8) y = smaller(y, c->h - tall);
     stamp(c, PROP, x, y + 1);
     dot(c, x + 13, y + (frame(t, 60, 2) ? 2 : 5), 'K', 100);
     dot(c, x + 13, y + (frame(t, 60, 2) ? 3 : 4), 'K', 100);
     for (int i = 1; i < 6; i++) dot(c, x - i, y + 4, 'K', 100);
     int left = x - 5 - w;
-    box(c, left, y, w, 8, 'w', 100);
+    box(c, left, y, w, tall, 'w', 100);
     text(c, s, left + 3, y + 1, 'r');
     /* A tail that flaps. */
-    for (int j = 0; j < 8; j++)
+    for (int j = 0; j < tall; j++)
         for (int i = 1; i <= 4; i++)
-            if (abs(2 * j - 7) / 2 >= i - frame(t, 200, 2)) dot(c, left - i, y + j, 'r', 100);
+            if (abs(2 * j - tall + 1) / 2 >= i - frame(t, 200, 2)) dot(c, left - i, y + j, 'r', 100);
     return left - 5 < c->w;
 }
 
@@ -898,11 +722,58 @@ static bool perform(Canvas *c, VisitorKind kind, long long t) {
         case TURTLE: return turtle(c, t);
         case OWL: return owl(c, t);
         case NOBODY: case VISITOR_KINDS: break;
+        default: return kind < EGG_CAR ? perform_holiday(c, kind, t) : perform_daily(c, kind, t);
     }
     return false;
 }
 
 /* ---- Who comes next -------------------------------------------------- */
+
+static int day_of_year(int year, int month, int day) {
+    static const int before[] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
+    bool leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    return before[month] + day + (leap && month > 1);
+}
+
+/* Gregorian Easter, by the anonymous algorithm. */
+static int easter(int year) {
+    int a = year % 19, b = year / 100, c = year % 100;
+    int h = (19 * a + b - b / 4 - (b - (b + 8) / 25 + 1) / 3 + 15) % 30;
+    int l = (32 + 2 * (b % 4) + 2 * (c / 4) - h - c % 4) % 7;
+    int m = (a + 11 * h + 22 * l) / 451, n = h + l - 7 * m + 114;
+    return day_of_year(year, n / 31 - 1, n % 31 + 1);
+}
+
+/* National holidays, those of São Paulo and a few other dates. */
+static bool its_day(VisitorKind kind, const Omens *o) {
+    int m = o->month + 1, d = o->day;
+    int since = day_of_year(o->year, o->month, d) - easter(o->year);
+    bool second_sunday = o->weekday == 0 && d >= 8 && d <= 14, awake = o->hour >= 7 && o->hour < 21;
+    switch (kind) {
+        case FIREWORKS: return m == 1 && d == 1 && o->hour < 2;
+        case HAMMOCK: return m == 1 && d == 1 && o->hour >= 7;
+        case BUS: return m == 1 && d == 25;
+        case CARNIVAL: return since >= -50 && since <= -47;
+        case REHEARSAL: return since == -2;
+        case EASTER: return since == 0;
+        case TOOTH: return m == 4 && d == 21;
+        case DAY_OFF: return m == 5 && d == 1;
+        case CARPET: return since == 60;
+        case STEAM_TRAIN: return m == 7 && d == 9;
+        case CRY: return m == 9 && d == 7;
+        case TRAMPOLINE: return m == 10 && d == 12 && awake;
+        case CANDLES: return m == 11 && d == 2;
+        case MARSHAL: return m == 11 && d == 15;
+        case CAPOEIRA: return m == 11 && d == 20;
+        case BEACH_SANTA: return m == 12 && d == 25 && o->hour >= 5;
+        case VALENTINES: return m == 6 && d == 12;
+        case MOTHERS: return m == 5 && second_sunday;
+        case FATHERS: return m == 8 && second_sunday;
+        case PRANK: return m == 4 && d == 1;
+        case PROGRAMMERS: return day_of_year(o->year, o->month, d) == 256;
+        default: return false;
+    }
+}
 
 /* Common ones weigh 100. With a visit every quarter of an hour or so, 2 is
  * about once a week for a clock that never stops. */
@@ -935,8 +806,39 @@ int visitor_weight(VisitorKind kind, const Omens *o) {
         case ASTRONAUT: return o->night ? 2 : 0;
         case TURTLE: return o->stuck ? 150 : 0;
         case OWL: return o->hour < 5 ? 250 : 0;
+        case EGG_CAR: return o->hour >= 8 && o->hour < 13 ? 60 : 0;
+        case GAS_TRUCK: return o->hour >= 9 && o->hour < 18 ? 40 : 0;
+        case DELIVERY: return o->hour >= 18 && o->hour < 23 ? 60 : 0;
+        case LATE_BUS: return o->weekday % 6 && ((o->hour >= 6 && o->hour < 9) || (o->hour >= 17 && o->hour < 19)) ? 80 : 0;
+        case DRILL: return o->weekday == 6 && o->hour >= 7 && o->hour < 9 ? 300 : 0;
+        case SLIPPER: return o->hour >= 8 && o->hour < 22 ? 40 : 0;
+        case PARASOL: return day && dry ? 40 : 0;
+        case ROACH: return o->night && dry && o->hour >= 18 ? 40 : 0;
+        case BARBECUE: return o->weekday == 0 && o->hour >= 11 && o->hour < 17 ? 200 : 0;
+        case CHEESE_BREAD: return o->hour == 16 ? 250 : 0;
+        case CLOTHESLINE: return dry ? 0 : 150;
+        case MONDAY: return o->weekday == 1 && o->hour >= 6 && o->hour < 10 ? 250 : 0;
+        case BUG: return 40;
+        case DUCK: return 35;
+        case DEPLOY: return o->weekday == 5 && o->hour >= 14 && o->hour < 20 ? 150 : 0;
+        case KEYBOARD: return 35;
+        case MUNDIAL: return 90;
+        case PAMONHA: return o->hour >= 14 && o->hour < 20 ? 60 : 0;
+        case FOOTBALL: return day && dry ? 50 : 0;
+        case SHOPPING: return o->hour >= 9 && o->hour < 21 ? 40 : 0;
+        case VACUUM: return o->hour >= 8 && o->hour < 21 ? 45 : 0;
+        case SIGNAL: return 40;
+        case JOGGER: return dry && ((o->hour >= 5 && o->hour < 10) || (o->hour >= 17 && o->hour < 21)) ? 60 : 0;
+        case ICE_CREAM: return day && dry ? 45 : 0;
+        case MOSQUITO: return o->night ? 70 : 0;
+        case SOFA: return o->hour >= 8 && o->hour < 20 ? 40 : 0;
+        case QUEUE: return o->hour >= 9 && o->hour < 18 ? 45 : 0;
+        case CHAPOLIN: return 80;
+        case WEDNESDAY: return o->weekday == 3 && o->hour == 16 ? 300 : 0;
+        case BIRTHDAY: return o->birthday && o->hour >= 6 ? 900 : 0;
         /* The cow comes back on her own, and rockets follow finished tasks. */
         case RETURN: case ROCKET: case NOBODY: case VISITOR_KINDS: break;
+        default: return its_day(kind, o) ? 500 : 0;
     }
     return 0;
 }
@@ -953,12 +855,50 @@ static VisitorKind choose(const Omens *o, unsigned seed) {
     return NOBODY;
 }
 
+/* Everyone who could come now gets a turn before anybody comes back, but one
+ * visit in five follows the odds, which favor holidays and birthdays. */
+static VisitorKind draw_lots(Visitors *v, const Omens *o, unsigned seed) {
+    if (v->visits++ % 5 == 4) return choose(o, seed);
+    for (int again = 0; again < 2; again++) {
+        int left = 0;
+        for (int k = 0; k < VISITOR_KINDS; k++) left += !v->seen[k] && visitor_weight((VisitorKind)k, o);
+        if (left) {
+            int ticket = (int)(seed % (unsigned)left);
+            for (int k = 0; k < VISITOR_KINDS; k++)
+                if (!v->seen[k] && visitor_weight((VisitorKind)k, o) && ticket-- == 0) return (VisitorKind)k;
+        }
+        memset(v->seen, 0, sizeof(v->seen));
+    }
+    return NOBODY;
+}
+
 Visitors *visitors_new(void) {
     Visitors *v = calloc(1, sizeof(*v));
     if (!v) return NULL;
     v->kind = v->called = NOBODY;
     v->done = -1;
     return v;
+}
+
+void visitors_birthdays(Visitors *v, const Birthday *list, int count) {
+    if (!v) return;
+    v->birthday_count = smaller(count, ECLOCK_MAX_BIRTHDAYS);
+    memcpy(v->birthdays, list, (size_t)v->birthday_count * sizeof(*list));
+}
+
+static const Birthday *birthday(const Visitors *v, const struct tm *now) {
+    /* Twins, or namesakes of the day, take turns. */
+    for (int i = 0; i < v->birthday_count; i++) {
+        const Birthday *b = &v->birthdays[(v->seed / 3 + (unsigned)i) % (unsigned)v->birthday_count];
+        if (b->day == now->tm_mday && b->month == now->tm_mon + 1) return b;
+    }
+    return NULL;
+}
+
+int visitors_lag(const Visitors *v, long long ms) {
+    if (!v || v->kind != PRANK) return 0;
+    long long ticks = ms / 1000 - (v->start + 2000) / 1000;
+    return ticks >= 1 && ticks <= 3 ? (int)ticks * 2 : 0;
 }
 
 void visitors_free(Visitors *v) {
@@ -1001,6 +941,8 @@ void visitors_start(Visitors *v, VisitorKind kind, long long ms, unsigned seed) 
     v->start = ms;
     v->seed = seed;
     if (kind == NOBODY) return;
+    v->seen[kind] = true;
+    v->turns[kind] = v->turns[kind] ? v->turns[kind] + 1 : seed / 11 % 1000 + 1;
     v->mirror = v->met ? !v->mirror : seed >> 5 & 1;
     v->met = true;
 }
@@ -1016,10 +958,17 @@ VisitorKind visitors_current(const Visitors *v) { return v ? v->kind : NOBODY; }
 
 int visitors_interval(const Visitors *v) {
     if (!v || v->kind == NOBODY) return 0;
-    return v->kind == ROCKET || v->kind == HERO ? 50 : 100;
+    return v->kind == ROCKET || v->kind == HERO || v->kind == FIREWORKS ? 50 : 100;
 }
 
 bool visitors_fit(int cols, int height) { return cols >= 80 && height >= 17; }
+
+/* These two do not wait for their turn. */
+static VisitorKind on_the_dot(const struct tm *now) {
+    if (now->tm_min) return NOBODY;
+    if (now->tm_mon == 0 && now->tm_mday == 1 && now->tm_hour == 0) return FIREWORKS;
+    return now->tm_wday == 3 && now->tm_hour == 16 ? WEDNESDAY : NOBODY;
+}
 
 static void invite(Visitors *v, const Scene *s, const struct tm *now, long long ms) {
     unsigned seed = noise((unsigned)(ms / 100) ^ 0xb1cdu);
@@ -1028,22 +977,35 @@ static void invite(Visitors *v, const Scene *s, const struct tm *now, long long 
         if (v->kind == ROCKET) return;
         v->rockets--;
         visitors_start(v, ROCKET, ms, seed);
+    } else if (v->kind != ROCKET && on_the_dot(now) != NOBODY && v->punctual != now->tm_year * 366 + now->tm_yday) {
+        v->punctual = now->tm_year * 366 + now->tm_yday;
+        visitors_start(v, on_the_dot(now), ms, seed);
     } else if (v->kind == NOBODY && v->cow_back && ms >= v->cow_back) {
         v->cow_back = 0;
         visitors_start(v, RETURN, ms, seed);
     } else if (v->kind == NOBODY && ms >= v->next) {
         int stars = star_share(s->sky);
         Omens o = {.hour = now->tm_hour, .weekday = now->tm_wday, .month = now->tm_mon,
-                   .day = now->tm_mday, .night = stars >= 80,
-                   .dusk = stars < 80 && (s->sky.from == DUSK || s->sky.to == DUSK),
+                   .day = now->tm_mday, .year = now->tm_year + 1900,
+                   .birthday = birthday(v, now) != NULL, .night = stars >= 80,
+                   /* The whole day fades to dusk, but only its end counts. */
+                   .dusk = stars < 80 && (s->sky.from == DUSK || (s->sky.to == DUSK && s->sky.mix >= 50)),
                    .full_moon = !s->sun && s->sky.gray < 40 && fabs(s->weather.moon - 0.5) < 0.07,
                    .rain = s->weather.rain, .stuck = v->stuck};
-        visitors_start(v, choose(&o, seed), ms, noise(seed));
+        visitors_start(v, v->hurry ? draw_lots(v, &o, seed) : choose(&o, seed), ms, noise(seed));
+        /* Nobody fits this moment, so ask again later. */
+        if (v->kind == NOBODY) v->next = ms + 60000;
     }
 }
 
 static long long pause_after(long long ms) {
     return ms + 10 * 60000 + noise((unsigned)ms) % (10 * 60000);
+}
+
+void visitors_hurry(Visitors *v, bool on, long long ms) {
+    if (!v) return;
+    v->hurry = on;
+    v->next = on ? ms + 2500 : pause_after(ms);
 }
 
 void visitors_update(Visitors *v, Scene *s, const Digits *d, const struct tm *now,
@@ -1069,12 +1031,14 @@ void visitors_update(Visitors *v, Scene *s, const Digits *d, const struct tm *no
     }
     memset(v->pixels, 0, (size_t)(w * h) * sizeof(*v->pixels));
     bool dark = luminance(sky_color(s->sky, s->height / 3, s->height)) < 0.18;
+    const Birthday *star = birthday(v, now);
+    if (!star && v->birthday_count) star = &v->birthdays[v->seed / 3 % (unsigned)v->birthday_count];
     Canvas c = {.px = v->pixels, .w = w, .h = h, .front = true, 
                 /* The launch pad has floodlights. */
                 .shade = v->kind == ROCKET ? 0 : star_share(s->sky) * 22 / 100,
                 .outline = dark ? (ColorRgb){168, 158, 196} : (ColorRgb){44, 46, 66},
                 .scene = s, .digits = d, .now = now, .seed = v->seed,
-                .mirror = v->mirror};
+                .mirror = v->mirror, .turn = v->turns[v->kind], .name = star ? star->name : ""};
     long long t = ms - v->start;
     if (t >= 0 && perform(&c, v->kind, t)) {
         s->visitors = v->pixels;
@@ -1082,5 +1046,5 @@ void visitors_update(Visitors *v, Scene *s, const Digits *d, const struct tm *no
     }
     if (v->kind == ABDUCTION) v->cow_back = ms + 2 * 60000 + v->seed % 120000;
     v->kind = NOBODY;
-    v->next = pause_after(ms);
+    v->next = v->hurry ? ms + 3000 + v->seed % 4000 : pause_after(ms);
 }

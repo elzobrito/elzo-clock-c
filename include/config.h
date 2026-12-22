@@ -38,6 +38,13 @@ typedef struct {
     uint64_t timeout_secs;
 } WidgetConfig;
 
+#define ECLOCK_MAX_BIRTHDAYS 8
+
+typedef struct {
+    int day, month;
+    char name[40];
+} Birthday;
+
 /* Place used for sunrise and sunset. Empty means 06:00 and 18:00,
  * with simulated clouds and no network access. */
 typedef struct {
@@ -45,6 +52,9 @@ typedef struct {
     bool weather;
     bool animations;
     bool visitors;
+    Birthday birthdays[ECLOCK_MAX_BIRTHDAYS];
+    int birthday_count;
+    int rest_after;       /* minutes without keys, 0 to never rest alone */
 } SkyConfig;
 
 typedef struct {

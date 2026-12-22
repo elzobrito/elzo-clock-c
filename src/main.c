@@ -81,9 +81,12 @@ int main(int argc, char **argv) {
         } else if (key == ECLOCK_KEY_TIMEOUT || key == ECLOCK_KEY_IGNORE) {
             /* No key or ignored sequence (e.g. mouse scroll, unmapped escape) */
         } else if (app.prompt_active) {
+            app_wake(&app, key);
             if (app_prompt_handle_key(&app, key)) {
                 needs_redraw = true;
             }
+        } else if (app_wake(&app, key)) {
+            needs_redraw = true;
         } else {
             switch (key) {
                 case 'q':
@@ -104,6 +107,10 @@ int main(int argc, char **argv) {
                     break;
                 case 't':
                     app_toggle_panels(&app);
+                    needs_redraw = true;
+                    break;
+                case 'f':
+                    app_rest(&app, !app.resting);
                     needs_redraw = true;
                     break;
                 case 'v':

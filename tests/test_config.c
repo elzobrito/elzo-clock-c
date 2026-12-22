@@ -513,3 +513,22 @@ void test_save_panels(void) {
                        "only one line changed");
     TEST_ASSERT(config_save_panels("/nonexistent/config.toml", PANELS_DARK) != 0, "nowhere to save");
 }
+
+void test_birthdays(void) {
+    char path[] = "/tmp/elzo_test_cake_XXXXXX";
+    int fd = mkstemp(path);
+    TEST_ASSERT(fd >= 0, "temporary config");
+    const char *text = "[sky]\nrest_after = 10\nbirthdays = [\"31/12 José\", \"1/2\", \"40/12 X\", \"bolo\", 7]\n";
+    TEST_ASSERT(write(fd, text, strlen(text)) == (ssize_t)strlen(text), "write config");
+    close(fd);
+    Config cfg;
+    int loaded = config_load(&cfg, path);
+    unlink(path);
+    TEST_ASSERT_INT_EQ(loaded, 0, "load config");
+    TEST_ASSERT_INT_EQ(cfg.sky.rest_after, 10, "minutes to rest");
+    TEST_ASSERT_INT_EQ(cfg.sky.birthday_count, 2, "only real dates");
+    TEST_ASSERT_STR_EQ(cfg.sky.birthdays[0].name, "José", "name");
+    TEST_ASSERT(cfg.sky.birthdays[0].day == 31 && cfg.sky.birthdays[0].month == 12, "date");
+    TEST_ASSERT(!*cfg.sky.birthdays[1].name && cfg.sky.birthdays[1].month == 2, "name is optional");
+    config_free(&cfg);
+}

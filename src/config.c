@@ -124,7 +124,9 @@ static const char *DEFAULT_CONFIG_CONTENT =
     "# city = \"São Paulo, SP\"\n"
     "# weather = true      # false: usa a rede só para achar a cidade\n"
     "# animations = true   # false: nuvens paradas, sem chuva nem estrelas piscando\n"
-    "# visitors = true     # false: sem passaros, foguetes e outras visitas\n\n"
+    "# visitors = true     # false: sem passaros, foguetes e outras visitas\n"
+    "# birthdays = [\"31/12 Nome\"]   # bolo no dia do aniversario\n"
+    "# rest_after = 10     # minutos sem teclas ate o descanso de tela (tecla f)\n\n"
     "[security]\n"
     "allow_shell_command = true\n"
     "# widget_allowlist = [\"eclock-esaa\", \"eclock-gcal\", \"eclock-topics\"]\n"
@@ -271,6 +273,23 @@ int config_load(Config *cfg, const char *custom_path) {
         if (d.ok) cfg->sky.animations = d.u.b;
         d = toml_bool_in(sky_tbl, "visitors");
         if (d.ok) cfg->sky.visitors = d.u.b;
+        d = toml_int_in(sky_tbl, "rest_after");
+        if (d.ok && d.u.i >= 0 && d.u.i <= 1440) cfg->sky.rest_after = (int)d.u.i;
+        /* "25/12 Name", where the name is optional. */
+        toml_array_t *days = toml_array_in(sky_tbl, "birthdays");
+        for (int i = 0; days && i < toml_array_nelem(days) && cfg->sky.birthday_count < ECLOCK_MAX_BIRTHDAYS; i++) {
+            d = toml_string_at(days, i);
+            if (!d.ok) continue;
+            Birthday b = {0};
+            int used = 0;
+            if (sscanf(d.u.s, "%2d/%2d%n", &b.day, &b.month, &used) == 2 &&
+                b.day >= 1 && b.day <= 31 && b.month >= 1 && b.month <= 12) {
+                const char *name = d.u.s + used;
+                safe_strncpy(b.name, name + strspn(name, " "), sizeof(b.name));
+                cfg->sky.birthdays[cfg->sky.birthday_count++] = b;
+            }
+            free(d.u.s);
+        }
     }
 
     /* Parse [security] */

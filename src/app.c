@@ -22,6 +22,12 @@ static bool is_esaa_widget(const char *title) {
     return strncasecmp(title, "ESAA", 4) == 0;
 }
 
+static long long now_ms(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_REALTIME, &ts);
+    return ts.tv_sec * 1000LL + ts.tv_nsec / 1000000;
+}
+
 void app_init(App *app, const Config *cfg) {
     if (!app || !cfg) return;
     memset(app, 0, sizeof(*app));
@@ -53,6 +59,8 @@ void app_init(App *app, const Config *cfg) {
         app->has_locator = true;
     }
     app->visitors = visitors_new();
+    visitors_birthdays(app->visitors, app->config.sky.birthdays, app->config.sky.birthday_count);
+    app->last_key = now_ms();
     app_refresh_widgets(app, true);
 }
 
@@ -137,12 +145,6 @@ static bool locate(App *app) {
     return updated;
 }
 
-static long long now_ms(void) {
-    struct timespec ts;
-    clock_gettime(CLOCK_REALTIME, &ts);
-    return ts.tv_sec * 1000LL + ts.tv_nsec / 1000000;
-}
-
 /* Milliseconds between frames while something moves fast, or 0 when one
  * frame per second is enough. */
 static int frame_interval(const App *app, long long ms) {
@@ -214,11 +216,38 @@ static Theme panel_theme(Theme now, PanelMode mode) {
     return now;
 }
 
+void app_rest(App *app, bool on) {
+    if (app->resting == on) return;
+    app->resting = on;
+    app->rest_since = app->last_key = now_ms();
+    visitors_hurry(app->visitors, on, app->rest_since);
+}
+
+bool app_wake(App *app, int key) {
+    app->last_key = now_ms();
+    /* These have a use of their own there. */
+    if (!app->resting || key == 'f' || key == 'v' || key == 'q') return false;
+    app_rest(app, false);
+    return true;
+}
+
+static bool time_to_rest(App *app) {
+    long long idle = now_ms() - app->last_key;
+    if (idle < 0) app->last_key += idle;   /* the clock was set back */
+    return app->config.sky.rest_after > 0 && !app->resting && !app->prompt_active &&
+           idle >= app->config.sky.rest_after * 60000LL;
+}
+
+static Layout current_layout(const App *app, int rows, int cols) {
+    if (app->resting) return rest_layout(rows, cols, app->show_seconds, app->show_date);
+    return layout_for(rows, cols, smaller(app->widget_count, 3), app->size, app->show_seconds, app->show_date);
+}
+
 /* On demand, so nobody has to wait to see them all. */
 void app_visit(App *app) {
     int rows, cols;
     terminal_get_size(&rows, &cols);
-    Layout l = layout_for(rows, cols, smaller(app->widget_count, 3), app->size, app->show_seconds, app->show_date);
+    Layout l = current_layout(app, rows, cols);
     if (app->config.sky.animations && l.scale && visitors_fit(cols, l.sky)) {
         visitors_call(app->visitors, now_ms());
         return;
@@ -240,6 +269,10 @@ bool app_tick(App *app) {
     }
     app_refresh_widgets(app, false);
     if (locate(app)) updated = true;
+    if (time_to_rest(app)) {
+        app_rest(app, true);
+        updated = true;
+    }
     return updated;
 }
 
@@ -479,6 +512,8 @@ static void draw_clock(App *app, Layout l, Sky sky, bool sun, Weather weather,
     Scene scene = scene_for(sky, sun, weather, cols, l.sky, l.clock_width, t);
     Digits digits = {.x = (cols - l.clock_width) / 2, .top = 2 * (l.sky - start + 1), .scale = l.scale,
                      .step = clock_digits_char_width(l.scale) + l.scale * ECLOCK_CHAR_SPACING};
+    /* A reminder of the way back, soon out of sight. */
+    bool hint = app->resting && weather.ms - app->rest_since < 4000 && l.sky >= 10;
     visitors_update(app->visitors, &scene, &digits, now, weather.ms, app->config.sky.visitors);
     draw_sky(&scene, t);
     /* Digits must stand out from the sky and from any cloud passing by. */
@@ -503,8 +538,19 @@ static void draw_clock(App *app, Layout l, Sky sky, bool sun, Weather weather,
         behind[1] = sky_color(sky, start + h - 1, l.sky);
     }
 
+    struct tm shown = *now;
+    int lag = visitors_lag(app->visitors, weather.ms);
+    if (lag) {
+        time_t fake = (time_t)(weather.ms / 1000) - lag;
+        localtime_r(&fake, &shown);
+    }
+    if (hint) {
+        ColorRgb last = sky_color(sky, l.sky, l.sky);
+        sky_centered(&scene, l.sky, readable(t->date, &last, 1, light, 4), "qualquer tecla volta aos painéis");
+    }
+
     char time_str[16];
-    strftime(time_str, sizeof(time_str), app->show_seconds ? "%H:%M:%S" : "%H:%M", now);
+    strftime(time_str, sizeof(time_str), app->show_seconds ? "%H:%M:%S" : "%H:%M", &shown);
     if (l.scale) {
         int x = (cols - l.clock_width) / 2 + 1;
         for (int i = 0; time_str[i]; i++) {
@@ -757,7 +803,7 @@ static void draw_footer(const App *app, int rows, int cols, int height) {
         {"q", "Sair", "sair"}, {"r", "Atualizar", "atual."},
         {"s", "Segundos", "seg"}, {"d", "Data", "data"},
         {"p", "ESAA", "ESAA"}, {"c", "Conversas", "conv"}, {"+/-", "Tamanho", "tam"},
-        {"t", "Painéis", "cor"}, {"v", "Visita", "visita"}
+        {"t", "Painéis", "cor"}, {"v", "Visita", "visita"}, {"f", "Descanso", "céu"}
     };
     bool compact = cols < 111;
     for (size_t i = 0; i < sizeof(keys)/sizeof(keys[0]); i++) {
@@ -1010,8 +1056,8 @@ void app_draw(App *app, bool full_clear) {
     int rows, cols;
     terminal_get_size(&rows, &cols);
     if (rows < 1 || cols < 1) return;
-    int count = smaller(app->widget_count, 3);
-    Layout l = layout_for(rows, cols, count, app->size, app->show_seconds, app->show_date);
+    int count = app->resting ? 0 : smaller(app->widget_count, 3);
+    Layout l = current_layout(app, rows, cols);
     long long ms = now_ms();
     time_t stamp = (time_t)(ms / 1000);
     struct tm now;

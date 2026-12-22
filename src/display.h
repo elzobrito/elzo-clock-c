@@ -173,4 +173,12 @@ static inline Layout layout_for(int rows, int cols, int count, int size,
     return l;
 }
 
+/* The whole window for the sky, with the largest digits that fit. */
+static inline Layout rest_layout(int rows, int cols, bool seconds, bool date) {
+    Layout l = layout_for(rows, cols, 0, 3, seconds, date);
+    l.sky = rows;
+    l.footer = 0;
+    return l;
+}
+
 #endif

@@ -53,6 +53,12 @@ void test_toggle_panels(void);
 void test_visitor_sides(void);
 void test_rocket_launch(void);
 void test_visitor_seasons(void);
+void test_visitor_calendar(void);
+void test_rest_mode(void);
+void test_rest_variety(void);
+void test_punctual_visitors(void);
+void test_narrow_visits(void);
+void test_birthdays(void);
 
 int main(void) {
     printf("========================================\n");
@@ -101,6 +107,12 @@ int main(void) {
     RUN_TEST(test_visitor_sides);
     RUN_TEST(test_rocket_launch);
     RUN_TEST(test_visitor_seasons);
+    RUN_TEST(test_visitor_calendar);
+    RUN_TEST(test_rest_mode);
+    RUN_TEST(test_rest_variety);
+    RUN_TEST(test_punctual_visitors);
+    RUN_TEST(test_narrow_visits);
+    RUN_TEST(test_birthdays);
     RUN_TEST(test_terminal_frame_diff);
     RUN_TEST(test_private_agenda_text);
     RUN_TEST(test_prompt_utf8_backspace);

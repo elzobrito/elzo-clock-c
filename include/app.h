@@ -27,6 +27,10 @@ typedef struct {
     bool light_hour;      /* the automatic panels would be light now */
     struct Visitors *visitors;
 
+    /* Only the sky and the clock, with one visitor after another */
+    bool resting;
+    long long rest_since, last_key;
+
     bool show_seconds;
     bool show_date;
     int size;
@@ -56,6 +60,9 @@ bool app_frame_due(const App *app);
 int app_frame_wait(const App *app);
 void app_visit(App *app);
 void app_toggle_panels(App *app);
+void app_rest(App *app, bool on);
+/* Any key counts as activity. True when all it did was to leave the rest mode. */
+bool app_wake(App *app, int key);
 void app_draw(App *app, bool full_clear);
 
 void app_prompt_start(App *app);

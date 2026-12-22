@@ -1,6 +1,7 @@
 #ifndef ECLOCK_VISITORS_H
 #define ECLOCK_VISITORS_H
 
+#include "config.h"
 #include "scene.h"
 
 #include <stdbool.h>
@@ -11,6 +12,15 @@ typedef enum {
     FLOCK, PLANE, BALLOON, BATS, FIREFLIES, BANNER, VULTURE, ABDUCTION, RETURN,
     CAPYBARA, KITE, UMBRELLA, CAT, HERO, PIGEON, TOUCAN, SACI, CARAMELO, JUNINA,
     WITCH, SANTA, ALIEN, DRAGON, ASTRONAUT, ROCKET, TURTLE, OWL,
+    /* Holidays and other dates */
+    FIREWORKS, HAMMOCK, BUS, CARNIVAL, REHEARSAL, EASTER, TOOTH, DAY_OFF, CARPET,
+    STEAM_TRAIN, CRY, TRAMPOLINE, CANDLES, MARSHAL, CAPOEIRA, BEACH_SANTA,
+    VALENTINES, MOTHERS, FATHERS, PRANK, PROGRAMMERS,
+    /* Everyday life */
+    EGG_CAR, GAS_TRUCK, DELIVERY, LATE_BUS, DRILL, SLIPPER, PARASOL, ROACH, BARBECUE,
+    CHEESE_BREAD, CLOTHESLINE, MONDAY, BUG, DUCK, DEPLOY, KEYBOARD,
+    MUNDIAL, PAMONHA, FOOTBALL, SHOPPING, VACUUM, SIGNAL, JOGGER, ICE_CREAM, MOSQUITO,
+    SOFA, QUEUE, CHAPOLIN, WEDNESDAY, BIRTHDAY,
     VISITOR_KINDS, NOBODY = -1
 } VisitorKind;
 
@@ -22,6 +32,8 @@ typedef struct {
 /* What makes each visitor more or less likely right now. */
 typedef struct {
     int hour, weekday, month, day;   /* as in struct tm */
+    int year;                        /* full, such as 2027 */
+    bool birthday;
     bool night, dusk, full_moon;
     int rain;
     bool stuck;                      /* an ESAA task open for hours */
@@ -31,9 +43,14 @@ typedef struct Visitors Visitors;
 
 Visitors *visitors_new(void);
 void visitors_free(Visitors *v);
+void visitors_birthdays(Visitors *v, const Birthday *list, int count);
+/* Seconds the digits should be behind, for as long as the joke lasts. */
+int visitors_lag(const Visitors *v, long long ms);
 
 /* Reads the ESAA panel. Another finished task means another launch. */
 void visitors_watch(Visitors *v, const char *panel);
+/* One after another, in no order but without repeating, while resting. */
+void visitors_hurry(Visitors *v, bool on, long long ms);
 /* Shows the next one of the list right away. */
 void visitors_call(Visitors *v, long long ms);
 void visitors_start(Visitors *v, VisitorKind kind, long long ms, unsigned seed);

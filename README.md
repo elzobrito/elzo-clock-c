@@ -15,7 +15,7 @@ Dashboard de relógio no terminal com widgets assíncronos, escrito do zero em *
 - **Compatibilidade total**: Usa o mesmo arquivo de configuração `~/.config/elzo-clock/config.toml` do ecossistema `elzo-clock`.
 - O tema **Travessia** acompanha a hora local: o sol e a lua cruzam o céu, e as cores mudam aos poucos entre amanhecer, dia, entardecer e noite, com fases da lua, nuvens, estrelas e, se você quiser, o tempo real da sua cidade. Configurações antigas com `serra-lunar` ou `akita` continuam funcionando.
 - **Segurança integrada**: Execução direta via `argv` sem shell por padrão, allowlist opcional, higienização de sequências ANSI/C0, mascaramento de segredos (tokens OAuth, PATs, JWTs, chaves PEM) e modo de privacidade.
-- **Atalhos interativos**: `q` sair · `r` refresh · `s` segundos · `d` data · `+/-` tamanho · `t` painéis · `v` visita.
+- **Atalhos interativos**: `q` sair · `r` refresh · `s` segundos · `d` data · `+/-` tamanho · `t` painéis · `v` visita · `f` descanso de tela.
 
 ## Compilação e Instalação
 
@@ -72,6 +72,7 @@ eclock --path /home/elzobrito/desenvolvimento/elzo-clock-c --conv-path /home/elz
 | `+` / `=` | Aumentar tamanho dos dígitos (escala 1 a 3) |
 | `-` | Diminuir tamanho dos dígitos |
 | `t` | Alternar os painéis entre automático, claro e escuro (a escolha fica gravada) |
+| `f` | Descanso de tela: só o céu e o relógio, com uma visita atrás da outra (qualquer tecla volta) |
 | `v` | Chamar a próxima visita do céu, começando pelo foguete |
 
 ## Configuração (`config.toml`)
@@ -94,6 +95,8 @@ city = "São Paulo, SP"  # opcional: sol e tempo reais
 weather = true          # false: usa a rede só para achar a cidade
 animations = true       # false: nuvens paradas, sem chuva nem estrelas piscando
 visitors = true         # false: sem as visitas que cruzam o céu
+birthdays = ["31/12 Nome"]   # bolo no dia do aniversário
+rest_after = 0          # minutos sem teclas até o descanso de tela (0: só com f)
 
 [security]
 allow_shell_command = true
@@ -137,12 +140,17 @@ O serviço é gratuito para uso não comercial. Dados: Open-Meteo (CC BY 4.0) e 
 
 ## Visitas
 
-A cada 10 a 20 minutos, alguém cruza o céu em pixel art: pássaros (um sempre atrasado), avião com faixa, urubu que pousa na hora, vaca abduzida e depois devolvida, capivara, Saci, caramelo atrás da moto e outros. Alguns dependem do momento: vaga-lumes à noite, guarda-chuva na chuva, balões em junho, Papai Noel na noite de 24 de dezembro, coruja depois da meia-noite. Quatro são raríssimos.
+São 78 cenas. A cada 10 a 20 minutos, alguém cruza o céu em pixel art: pássaros (um sempre atrasado), avião com faixa, urubu que pousa na hora, vaca abduzida e depois devolvida, capivara, Saci, caramelo atrás da moto e outros. Alguns dependem do momento: vaga-lumes à noite, guarda-chuva na chuva, balões em junho, Papai Noel na noite de 24 de dezembro, coruja depois da meia-noite. Quatro são raríssimos.
 
+- **Feriados**: nacionais, móveis (Carnaval, Páscoa e Corpus Christi, calculados sem internet) e os de São Paulo, além de Namorados, Mães, Pais, 1º de abril e Dia do Programador. Os fogos começam à meia-noite do Ano-Novo.
+- **Cotidiano**: carro do ovo pela manhã, furadeira no sábado às 7h, churrasco no domingo, pão de queijo às 16h, deploy na sexta e outros. Toda quarta-feira, às 16h em ponto, a semana está praticamente encerrada.
+- **Faixas**: vinte e uma frases que se revezam atrás de um aviãozinho, e um lembrete sobre o mundial do Palmeiras, que o porquinho contesta.
+- **Chapolin**: aparece para citar um velho e conhecido ditado, e se enrola em 22 deles.
+- **Aniversários**: um bolo no dia de cada pessoa em `birthdays`. O nome é opcional.
 - **Tarefa concluída no ESAA**: quando o total de concluídas do painel aumenta, um Falcon 9 decola e o propulsor volta para pousar.
 - **Tarefa aberta há mais de 4 horas**: a tartaruga pode aparecer.
 
-As visitas passam atrás dos números e exigem um cabeçalho com pelo menos 80 colunas e 17 linhas. Durante uma visita, o relógio usa 10 ou 20 quadros por segundo e depois volta a 1. Homenagem de fã, sem vínculo com a SpaceX.
+As visitas passam atrás dos números e exigem um cabeçalho com pelo menos 80 colunas e 17 linhas. Durante uma visita, o relógio usa 10 ou 20 quadros por segundo e depois volta a 1. Homenagens de fã, sem vínculo com a SpaceX, o Palmeiras ou os titulares do Chapolin.
 
 ## Testes Automatizados
 
