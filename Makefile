@@ -19,6 +19,7 @@ SRCS = src/main.c \
        src/theme.c \
        src/sun.c \
        src/scene.c \
+       src/visitors.c \
        src/config.c \
        src/sanitize.c \
        src/widgets.c \

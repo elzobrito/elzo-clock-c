@@ -1,3 +1,4 @@
+#include "../src/visitors.h"
 #include "../src/display.h"
 #include "../src/scene.h"
 #include "terminal.h"
@@ -351,4 +352,105 @@ void test_frame_rate(void) {
     app.last_frame = 0;
     app.rain = 0;
     TEST_ASSERT(!app_frame_due(&app) && app_frame_wait(&app) == 100, "calm sky");
+}
+
+static Scene visit_scene(int cols, int height, long long ms) {
+    Theme t = theme_named("travessia");
+    Weather w = {.animate = true, .ms = ms, .moon = 0.5};
+    return scene_for(sky_at(12 * 3600, SUN_TIMES_DEFAULT), true, w, cols, height, 110, &t);
+}
+
+void test_visitors(void) {
+    const long long start = 1800000000000LL;
+    struct tm now = {.tm_hour = 12, .tm_wday = 5};
+    Digits d = {.x = 20, .step = 14, .top = 32, .scale = 2};
+    Visitors *v = visitors_new();
+    for (int k = 0; k < VISITOR_KINDS; k++) {
+        for (unsigned seed = 0; seed < 64; seed += 33) {
+            visitors_start(v, (VisitorKind)k, start, seed);
+            int drawn = 0, frames = 0;
+            for (long long t = 0; visitors_current(v) == k && frames < 1000; t += 200, frames++) {
+                Scene s = visit_scene(150, 20, start + t);
+                visitors_update(v, &s, &d, &now, start + t, false);
+                bool any = false;
+                for (int i = 0; s.visitors && i < 150 * 40; i++) any |= s.visitors[i].alpha > 0;
+                drawn += any;
+            }
+            TEST_ASSERT(drawn > 20 && frames < 600, "every visitor shows up and leaves");
+        }
+    }
+    TEST_ASSERT(visitors_interval(v) == 0, "back to one frame per second");
+    visitors_start(v, PLANE, start, 1);
+    TEST_ASSERT(visitors_interval(v) == 100, "smooth while someone passes");
+    Scene s = visit_scene(60, 12, start);
+    visitors_update(v, &s, &d, &now, start, true);
+    TEST_ASSERT(!s.visitors && visitors_current(v) == NOBODY, "no room in small windows");
+    visitors_call(v, start);
+    TEST_ASSERT(visitors_current(v) == ROCKET, "the rocket comes first");
+    visitors_free(v);
+}
+
+static VisitorKind after_panel(Visitors *v, const char *panel, bool spontaneous) {
+    struct tm now = {.tm_hour = 12};
+    Digits d = {.x = 20, .step = 14, .top = 32, .scale = 2};
+    Scene s = visit_scene(150, 20, 1800000000000LL);
+    visitors_watch(v, panel);
+    visitors_update(v, &s, &d, &now, 1800000000000LL, spontaneous);
+    VisitorKind kind = visitors_current(v);
+    visitors_start(v, NOBODY, 0, 0);
+    return kind;
+}
+
+void test_rocket_launch(void) {
+    Visitors *v = visitors_new();
+    TEST_ASSERT(after_panel(v, "status T:1 I:0 R:1 D:7 B:0\nroot: /a\n", true) == NOBODY, "first reading");
+    TEST_ASSERT(after_panel(v, "status T:1 I:0 R:1 D:7 B:0\nroot: /a\n", true) == NOBODY, "nothing new");
+    TEST_ASSERT(after_panel(v, "status T:1 I:0 R:0 D:8 B:0\nroot: /a\n", true) == ROCKET, "task finished");
+    TEST_ASSERT(after_panel(v, "status T:1 I:0 R:0 D:8 B:0\nroot: /a\n", true) == NOBODY, "only once");
+    TEST_ASSERT(after_panel(v, "falha: tempo esgotado\n", true) == NOBODY, "failed update");
+    TEST_ASSERT(after_panel(v, "status T:1 I:0 R:0 D:9 B:0\nroot: /a\n", true) == ROCKET, "after a failure");
+    TEST_ASSERT(after_panel(v, "status T:0 I:0 R:0 D:90 B:0\nroot: /b\n", true) == NOBODY, "another project");
+    TEST_ASSERT(after_panel(v, "status T:0 I:0 R:0 D:91 B:0\nroot: /b\n", false) == NOBODY, "visitors off");
+    TEST_ASSERT(after_panel(v, NULL, true) == NOBODY, "no panel");
+    visitors_free(v);
+}
+
+void test_visitor_seasons(void) {
+    Omens noon = {.hour = 12, .month = 11, .day = 22}, late = {.hour = 1, .night = true, .month = 5};
+    Omens eve = {.hour = 21, .night = true, .month = 11, .day = 24}, wet = {.hour = 12, .rain = 60};
+    TEST_ASSERT(!visitor_weight(SANTA, &noon) && visitor_weight(SANTA, &eve), "only on Christmas Eve");
+    TEST_ASSERT(!visitor_weight(OWL, &noon) && visitor_weight(OWL, &late), "owls after midnight");
+    TEST_ASSERT(!visitor_weight(JUNINA, &eve) && visitor_weight(JUNINA, &late), "June nights");
+    TEST_ASSERT(!visitor_weight(UMBRELLA, &noon) && visitor_weight(UMBRELLA, &wet), "umbrellas in the rain");
+    TEST_ASSERT(!visitor_weight(WITCH, &late), "witches need a full moon");
+    late.full_moon = true;
+    TEST_ASSERT(visitor_weight(WITCH, &late) && !visitor_weight(TURTLE, &late), "full moon");
+    late.stuck = true;
+    TEST_ASSERT(visitor_weight(TURTLE, &late), "slow task");
+    TEST_ASSERT(!visitor_weight(ROCKET, &late) && !visitor_weight(RETURN, &late), "these follow events");
+}
+
+/* Average column of whatever is drawn, from 0 to 149. */
+static int visit_column(Visitors *v, VisitorKind kind, long long t) {
+    const long long start = 1800000000000LL;
+    struct tm now = {.tm_hour = 12};
+    Digits d = {.x = 20, .step = 14, .top = 32, .scale = 2};
+    Scene s = visit_scene(150, 20, start + t);
+    visitors_start(v, kind, start, 7);
+    visitors_update(v, &s, &d, &now, start + t, false);
+    long sum = 0, count = 0;
+    for (int i = 0; s.visitors && i < 150 * 40; i++)
+        if (s.visitors[i].alpha) { sum += i % 150; count++; }
+    return count ? (int)(sum / count) : -1;
+}
+
+void test_visitor_sides(void) {
+    Visitors *v = visitors_new();
+    for (int k = 0; k < VISITOR_KINDS; k++) {
+        if (k == FIREFLIES) continue;   /* on both sides at once */
+        int a = visit_column(v, (VisitorKind)k, 2500), b = visit_column(v, (VisitorKind)k, 2500);
+        TEST_ASSERT(a >= 0 && b >= 0 && abs(a + b - 149) <= 3, "the next visit mirrors the last one");
+        TEST_ASSERT((a < 75) != (b < 75) || k == HERO || k == CAT, "opposite sides");
+    }
+    visitors_free(v);
 }

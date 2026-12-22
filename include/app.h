@@ -24,6 +24,7 @@ typedef struct {
     int cover, rain;
     long long last_ease, last_frame;
     bool stars_out;
+    struct Visitors *visitors;
 
     bool show_seconds;
     bool show_date;
@@ -52,6 +53,7 @@ bool app_tick(App *app);
 bool app_read_sky(App *app, const char *text);
 bool app_frame_due(const App *app);
 int app_frame_wait(const App *app);
+void app_visit(App *app);
 void app_draw(App *app, bool full_clear);
 
 void app_prompt_start(App *app);

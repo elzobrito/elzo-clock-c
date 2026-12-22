@@ -33,6 +33,7 @@ void config_default(Config *cfg) {
     /* Sky */
     cfg->sky.weather = true;
     cfg->sky.animations = true;
+    cfg->sky.visitors = true;
 
     /* Security */
     cfg->security.allow_shell_command = true;
@@ -119,7 +120,8 @@ static const char *DEFAULT_CONFIG_CONTENT =
     "# [sky]\n"
     "# city = \"São Paulo, SP\"\n"
     "# weather = true      # false: usa a rede só para achar a cidade\n"
-    "# animations = true   # false: nuvens paradas, sem chuva nem estrelas piscando\n\n"
+    "# animations = true   # false: nuvens paradas, sem chuva nem estrelas piscando\n"
+    "# visitors = true     # false: sem passaros, foguetes e outras visitas\n\n"
     "[security]\n"
     "allow_shell_command = true\n"
     "# widget_allowlist = [\"eclock-esaa\", \"eclock-gcal\", \"eclock-topics\"]\n"
@@ -257,6 +259,8 @@ int config_load(Config *cfg, const char *custom_path) {
         if (d.ok) cfg->sky.weather = d.u.b;
         d = toml_bool_in(sky_tbl, "animations");
         if (d.ok) cfg->sky.animations = d.u.b;
+        d = toml_bool_in(sky_tbl, "visitors");
+        if (d.ok) cfg->sky.visitors = d.u.b;
     }
 
     /* Parse [security] */

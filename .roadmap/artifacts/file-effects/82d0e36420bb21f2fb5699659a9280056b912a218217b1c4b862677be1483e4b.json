@@ -1,0 +1,13 @@
+{
+  "after_sha256": "0f1b9ce80283c987224a766f926236d6e181656360de04a62bfd3bdfb2386d6a",
+  "artifact_id": "ART-0f1b9ce80283c987224a766f926236d6e181656360de04a62bfd3bdfb2386d6a",
+  "artifact_sha256": "82d0e36420bb21f2fb5699659a9280056b912a218217b1c4b862677be1483e4b",
+  "before_sha256": null,
+  "bytes": 1731,
+  "content": "#ifndef ECLOCK_VISITORS_H\n#define ECLOCK_VISITORS_H\n\n#include \"scene.h\"\n\n#include <stdbool.h>\n#include <time.h>\n\n/* Everything that may cross the header, one at a time. */\ntypedef enum {\n    FLOCK, PLANE, BALLOON, BATS, FIREFLIES, BANNER, VULTURE, ABDUCTION, RETURN,\n    CAPYBARA, KITE, UMBRELLA, CAT, HERO, PIGEON, TOUCAN, SACI, CARAMELO, JUNINA,\n    WITCH, SANTA, ALIEN, DRAGON, ASTRONAUT, ROCKET, TURTLE, OWL,\n    VISITOR_KINDS, NOBODY = -1\n} VisitorKind;\n\n/* Where the digits are, in half cells from the bottom. */\ntypedef struct {\n    int x, step, top, scale;\n} Digits;\n\n/* What makes each visitor more or less likely right now. */\ntypedef struct {\n    int hour, weekday, month, day;   /* as in struct tm */\n    bool night, dusk, full_moon;\n    int rain;\n    bool stuck;                      /* an ESAA task open for hours */\n} Omens;\n\ntypedef struct Visitors Visitors;\n\nVisitors *visitors_new(void);\nvoid visitors_free(Visitors *v);\n\n/* Reads the ESAA panel. Another finished task means another launch. */\nvoid visitors_watch(Visitors *v, const char *panel);\n/* Shows the next one of the list right away. */\nvoid visitors_call(Visitors *v, long long ms);\nvoid visitors_start(Visitors *v, VisitorKind kind, long long ms, unsigned seed);\nVisitorKind visitors_current(const Visitors *v);\n/* Milliseconds between frames, or 0 while nobody is around. */\nint visitors_interval(const Visitors *v);\n\nbool visitors_fit(int cols, int height);\nint visitor_weight(VisitorKind kind, const Omens *o);\n/* Draws the current visitor, if any, and leaves it in the scene. */\nvoid visitors_update(Visitors *v, Scene *s, const Digits *d, const struct tm *now,\n                     long long ms, bool spontaneous);\n\n#endif /* ECLOCK_VISITORS_H */\n",
+  "effect_scope": "workspace",
+  "encoding": "utf-8",
+  "path": "src/visitors.h",
+  "source_path": "src/visitors.h",
+  "ts": "2026-12-22T20:33:05Z"
+}

@@ -21,6 +21,13 @@ typedef struct {
     int opacity;
 } Cloud;
 
+/* One half cell of something passing by, over the sky. */
+typedef struct {
+    ColorRgb color;
+    uint8_t alpha;        /* percent, 0 where there is nothing */
+    bool front;           /* also over the mountains */
+} ScenePixel;
+
 /* Everything needed to know the color behind any point of the header. */
 typedef struct {
     Sky sky;
@@ -34,6 +41,7 @@ typedef struct {
     Cloud clouds[ECLOCK_CLOUDS];
     int meteor;                /* head position along its path, or -1 */
     int meteor_x, meteor_y, meteor_dir;
+    const ScenePixel *visitors;  /* cols by twice the height, or NULL */
 } Scene;
 
 ColorRgb mix(ColorRgb a, ColorRgb b, int percent);
@@ -51,6 +59,8 @@ int meteor_step(long long ms, unsigned *seed);
 
 Scene scene_for(Sky sky, bool sun, Weather weather, int cols, int height,
                 int clock_width, const Theme *t);
+/* Height of the closest ridge, where someone could walk. */
+int scene_floor(const Scene *s, int x);
 /* Without the falling rain, which would flicker behind text. */
 ColorRgb scene_pixel(const Scene *s, int x, int y);
 void draw_sky(const Scene *s, const Theme *t);

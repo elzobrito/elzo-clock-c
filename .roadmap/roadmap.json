@@ -7,11 +7,11 @@
     "run": {
       "run_id": "RUN-0001",
       "status": "success",
-      "last_event_seq": 343,
-      "projection_hash_sha256": "c77b9484b63fe5cd9f7d9446b0973bb9c297beb029384fe2a6caca7139921fea",
+      "last_event_seq": 370,
+      "projection_hash_sha256": "88705609365762cbed6af956b9d690d58a42ba27667b9f506b21d1becd48fe76",
       "verify_status": "ok"
     },
-    "updated_at": "2026-12-22T20:06:53Z"
+    "updated_at": "2026-12-22T20:38:53Z"
   },
   "project": {
     "name": "esaa-core",
@@ -1408,18 +1408,296 @@
           "AC1:note:Busca por padrões comuns de segredos no diff sem ocorrências. Commits locais, sem push."
         ]
       }
+    },
+    {
+      "task_id": "ECLOCK-TRAVESSIA",
+      "task_kind": "impl",
+      "title": "Renomear o tema Serra Lunar para Travessia",
+      "description": "O usuário pediu outro nome e delegou a escolha. Nome visível Travessia e identificador travessia; serra-lunar e akita continuam aceitos. Sem mudar cores ou comportamento, sem commit ou push.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [
+        "src/app.c",
+        "src/config.c",
+        "src/display.h",
+        "src/theme.c",
+        "tests/test_config.c",
+        "tests/test_layout.c"
+      ],
+      "outputs": {
+        "files": [
+          "src/app.c",
+          "src/config.c",
+          "src/display.h",
+          "src/theme.c",
+          "tests/test_config.c",
+          "tests/test_layout.c"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "feature",
+      "acceptance_criteria": [
+        "Os três identificadores abrem o tema Travessia com renderização igual à anterior, exceto o nome."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T20:11:49Z",
+      "verification": {
+        "checks": [
+          "AC1:note:travessia, serra-lunar e akita renderizados em 24 horários, idênticos à versão anterior exceto o nome no cabeçalho.",
+          "AC1:note:36/36 testes C, também com ASan+UBSan."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-DOC-TRAVESSIA",
+      "task_kind": "spec",
+      "title": "Mostrar o tema Travessia no README",
+      "description": "Parte da troca de nome pedida pelo usuário: atualizar menções no README e publicar docs/travessia.svg com quatro momentos do dia e dados fictícios. README.md já foi liberado pelo usuário para o tema. Sem commit ou push.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [
+        "README.md",
+        "docs/travessia.svg"
+      ],
+      "outputs": {
+        "files": [
+          "README.md",
+          "docs/travessia.svg"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "README.md"
+      ],
+      "acceptance_criteria": [
+        "README usa o nome novo e a imagem mostra somente dados fictícios."
+      ],
+      "assigned_to": "agent-spec",
+      "started_at": "2026-12-22T20:11:51Z",
+      "verification": {
+        "checks": [
+          "AC1:note:README sem menções ao nome antigo além da compatibilidade; imagem gerada do próprio renderizador com dados fictícios e inspecionada."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-RELEASE-TRAVESSIA",
+      "task_kind": "impl",
+      "title": "Instalar o tema Travessia",
+      "description": "Aplicar no relógio do usuário a troca de nome pedida: instalar bin/eclock em ~/.local/bin com backup. Sem mudar configuração, commit ou push.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Binário idêntico ao testado e backup conferido."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T20:13:07Z",
+      "verification": {
+        "checks": [
+          "AC1:note:cmp idêntico, 36/36 testes, backup eclock-f815f478.XpuMZJ conferido.",
+          "AC1:note:Binário instalado executado em PTY com color=akita, saída 0."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-VISITANTES",
+      "task_kind": "impl",
+      "title": "Visitantes em pixel art no céu do Travessia",
+      "description": "O usuário aprovou em conversa os 27 itens da lista e pediu para fazer todos, com foguete da SpaceX decolando quando uma tarefa do ESAA é concluída. Um visitante por vez, a cada 15 minutos em média, tecla v para ver na hora, opção visitors = false. Usa os arquivos já liberados pelo usuário para este tema: include/app.h include/config.h Makefile README.md. Sem commit ou push.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [
+        "src/visitors.c",
+        "src/visitors.h",
+        "src/scene.c",
+        "src/scene.h",
+        "src/app.c",
+        "src/main.c",
+        "src/config.c",
+        "tests/test_layout.c",
+        "tests/test_config.c",
+        "tests/test_runner.c",
+        "include/app.h",
+        "include/config.h",
+        "Makefile",
+        "README.md"
+      ],
+      "outputs": {
+        "files": [
+          "src/visitors.c",
+          "src/visitors.h",
+          "src/scene.c",
+          "src/scene.h",
+          "src/app.c",
+          "src/main.c",
+          "src/config.c",
+          "tests/test_layout.c",
+          "tests/test_config.c",
+          "tests/test_runner.c",
+          "include/app.h",
+          "include/config.h",
+          "Makefile",
+          "README.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "include/app.h",
+        "include/config.h",
+        "Makefile",
+        "README.md"
+      ],
+      "task_type": "feature",
+      "acceptance_criteria": [
+        "Os 27 itens aparecem em pixel art, reconhecíveis e sem cobrir a hora.",
+        "Aumento de tarefas concluídas no painel ESAA dispara o foguete; troca de workspace e primeira leitura não disparam.",
+        "Sem visitante o relógio volta a 1 FPS."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T20:21:56Z",
+      "verification": {
+        "checks": [
+          "AC1:note:27 visitantes renderizados e inspecionados em imagem; 111 cenas x 10 quadros sob ASan+UBSan com os números intactos e quadros incrementais iguais ao redesenho completo.",
+          "AC2:note:Programa real em PTY com painel simulado: total de concluídas 5 para 6 lançou o foguete; testes cobrem primeira leitura, falha e troca de projeto.",
+          "AC3:note:PTY 238x45: 1,0 FPS antes e depois da visita. 39/39 testes C, também com ASan+UBSan."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-RELEASE-VISITANTES",
+      "task_kind": "impl",
+      "title": "Instalar os visitantes do céu",
+      "description": "Colocar no relógio do usuário o que ele pediu: instalar bin/eclock em ~/.local/bin com backup. Sem mudar configuração, commit ou push.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Binário idêntico ao testado e backup conferido."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T20:33:06Z",
+      "verification": {
+        "checks": [
+          "AC1:note:cmp idêntico, 39/39 testes, backup eclock-7af0ba5b.sZxxDd conferido.",
+          "AC1:note:Binário instalado executado em PTY, saída 0."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-VISITANTES-LADOS",
+      "task_kind": "impl",
+      "title": "Alternar o lado das visitas do céu",
+      "description": "O usuário notou que tudo parece acontecer do lado esquerdo. Alternar os lados a cada visita, inclusive foguete, faixa, urubu e gato, com textos sempre legíveis. Sem commit ou push.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [
+        "src/visitors.c",
+        "tests/test_layout.c"
+      ],
+      "outputs": {
+        "files": [
+          "src/visitors.c",
+          "tests/test_layout.c"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "feature",
+      "acceptance_criteria": [
+        "Visitas seguidas usam lados opostos, em todos os tipos."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T20:35:25Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Teste compara duas visitas seguidas de cada tipo: desenho espelhado, exceto vaga-lumes, que ocupam os dois lados. 40/40 testes C, também com ASan+UBSan; 111 cenas x 10 quadros com números intactos.",
+          "AC1:note:Inclui src/app.c: quem passa na linha do cabeçalho agora cobre o texto, porque pela direita os balões de fala se misturavam com temperatura e fase da lua."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-RELEASE-LADOS",
+      "task_kind": "impl",
+      "title": "Instalar visitas alternando os lados",
+      "description": "Colocar no relógio do usuário a correção do lado das visitas: instalar bin/eclock em ~/.local/bin com backup. Sem mudar configuração, commit ou push.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Binário idêntico ao testado e backup conferido."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T20:37:04Z",
+      "verification": {
+        "checks": [
+          "AC1:note:cmp idêntico, 40/40 testes, backup eclock-e7fe2c01.vqTikL conferido.",
+          "AC1:note:Binário instalado executado em PTY, saída 0."
+        ]
+      }
+    },
+    {
+      "task_id": "ECLOCK-PUBLICAR-VISITANTES",
+      "task_kind": "impl",
+      "title": "Publicar Travessia e visitas no GitHub",
+      "description": "Pedido do usuário em 2026-12-22: publicar no git o tema Travessia e as visitas do céu, em commits separados na main, e enviar para origin. O usuário quer acompanhar a animação do foguete no relógio quando a tarefa for concluída.",
+      "status": "in_progress",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Cada commit compila e passa nos testes sozinho.",
+        "origin/main igual à main local."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T20:38:53Z"
     }
   ],
   "indexes": {
     "by_status": {
       "done": 32,
-      "review": 9,
+      "in_progress": 1,
+      "review": 16,
       "todo": 1
     },
     "by_kind": {
-      "impl": 37,
+      "impl": 44,
       "qa": 3,
-      "spec": 2
+      "spec": 3
     }
   }
 }

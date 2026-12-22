@@ -47,6 +47,10 @@ void test_moon_shape(void);
 void test_clouds_and_meteors(void);
 void test_read_sky(void);
 void test_frame_rate(void);
+void test_visitors(void);
+void test_visitor_sides(void);
+void test_rocket_launch(void);
+void test_visitor_seasons(void);
 
 int main(void) {
     printf("========================================\n");
@@ -89,6 +93,10 @@ int main(void) {
     RUN_TEST(test_clouds_and_meteors);
     RUN_TEST(test_read_sky);
     RUN_TEST(test_frame_rate);
+    RUN_TEST(test_visitors);
+    RUN_TEST(test_visitor_sides);
+    RUN_TEST(test_rocket_launch);
+    RUN_TEST(test_visitor_seasons);
     RUN_TEST(test_terminal_frame_diff);
     RUN_TEST(test_private_agenda_text);
     RUN_TEST(test_prompt_utf8_backspace);

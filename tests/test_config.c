@@ -473,7 +473,7 @@ void test_sky_city(void) {
     char path[] = "/tmp/elzo_test_sky_XXXXXX";
     int fd = mkstemp(path);
     TEST_ASSERT(fd >= 0, "temporary config");
-    const char *text = "[sky]\ncity = \"São Paulo, SP, Brasil\"\nweather = false\n";
+    const char *text = "[sky]\ncity = \"São Paulo, SP, Brasil\"\nweather = false\nvisitors = false\n";
     TEST_ASSERT(write(fd, text, strlen(text)) == (ssize_t)strlen(text), "write config");
     close(fd);
     Config cfg;
@@ -481,9 +481,10 @@ void test_sky_city(void) {
     unlink(path);
     TEST_ASSERT_INT_EQ(loaded, 0, "load config");
     TEST_ASSERT_STR_EQ(cfg.sky.city, "São Paulo, SP, Brasil", "city");
-    TEST_ASSERT(!cfg.sky.weather && cfg.sky.animations, "sky options");
+    TEST_ASSERT(!cfg.sky.weather && cfg.sky.animations && !cfg.sky.visitors, "sky options");
     config_free(&cfg);
     config_default(&cfg);
     TEST_ASSERT_STR_EQ(cfg.sky.city, "", "no city, no lookup");
+    TEST_ASSERT(cfg.sky.visitors, "visitors by default");
     config_free(&cfg);
 }

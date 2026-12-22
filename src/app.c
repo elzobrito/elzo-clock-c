@@ -1,6 +1,7 @@
 #include "app.h"
 #include "display.h"
 #include "scene.h"
+#include "visitors.h"
 #include "terminal.h"
 #include "clock_digits.h"
 #include "sanitize.h"
@@ -12,6 +13,14 @@
 #include <time.h>
 #include <ctype.h>
 #include <math.h>
+
+static int smaller(int a, int b) { return a < b ? a : b; }
+
+static bool is_esaa_widget(const char *title) {
+    if (!title) return false;
+    while (*title == ' ' || *title == '\t') title++;
+    return strncasecmp(title, "ESAA", 4) == 0;
+}
 
 void app_init(App *app, const Config *cfg) {
     if (!app || !cfg) return;
@@ -43,11 +52,13 @@ void app_init(App *app, const Config *cfg) {
         widget_runtime_init(&app->locator, &locator);
         app->has_locator = true;
     }
+    app->visitors = visitors_new();
     app_refresh_widgets(app, true);
 }
 
 void app_free(App *app) {
     if (!app) return;
+    visitors_free(app->visitors);
     for (int i = 0; i < app->widget_count; i++) {
         widget_runtime_free(&app->widgets[i]);
     }
@@ -139,7 +150,9 @@ static int frame_interval(const App *app, long long ms) {
     if (!app->config.sky.animations) return 0;
     /* The frame after a meteor burns out is drawn by the next second. */
     if (app->stars_out && meteor_step(ms, &seed) >= 0) return 50;
-    return app->rain ? 100 : 0;
+    int interval = app->rain ? 100 : 0, busy = visitors_interval(app->visitors);
+    if (busy && (!interval || busy < interval)) interval = busy;
+    return interval;
 }
 
 /* Time to wait for a key before the next frame. */
@@ -178,23 +191,33 @@ static Weather update_weather(App *app, long long ms, bool known) {
                      .animate = app->config.sky.animations, .ms = ms};
 }
 
+/* On demand, so nobody has to wait to see them all. */
+void app_visit(App *app) {
+    int rows, cols;
+    terminal_get_size(&rows, &cols);
+    Layout l = layout_for(rows, cols, smaller(app->widget_count, 3), app->size, app->show_seconds, app->show_date);
+    if (app->config.sky.animations && l.scale && visitors_fit(cols, l.sky)) {
+        visitors_call(app->visitors, now_ms());
+        return;
+    }
+    snprintf(app->prompt_status, sizeof(app->prompt_status), "%s",
+             app->config.sky.animations ? "As visitas precisam de uma janela maior." : "As animações estão desligadas.");
+    app->prompt_status_is_error = false;
+    app->prompt_status_time = time(NULL);
+}
+
 bool app_tick(App *app) {
     if (!app) return false;
     bool updated = false;
     for (int i = 0; i < app->widget_count; i++) {
         if (widget_runtime_poll(&app->widgets[i])) {
             updated = true;
+            if (is_esaa_widget(app->widgets[i].title)) visitors_watch(app->visitors, app->widgets[i].output);
         }
     }
     app_refresh_widgets(app, false);
     if (locate(app)) updated = true;
     return updated;
-}
-
-static bool is_esaa_widget(const char *title) {
-    if (!title) return false;
-    while (*title == ' ' || *title == '\t') title++;
-    return strncasecmp(title, "ESAA", 4) == 0;
 }
 
 static bool is_calendar_widget(const char *title) {
@@ -282,7 +305,6 @@ static bool is_today_line(const char *line, const struct tm *tm_now) {
             strncasecmp(line, iso, strlen(iso)) == 0);
 }
 
-static int smaller(int a, int b) { return a < b ? a : b; }
 
 static void repeat(const char *s, int n) {
     for (int i = 0; i < n; i++) terminal_write(s);
@@ -322,6 +344,21 @@ static void label(int row, int col, int width, ColorRgb color, bool bold, const 
     if (bold) terminal_set_bold(false);
 }
 
+/* Words stay readable while someone passes behind them. */
+static ColorRgb over(const Scene *s, ColorRgb color, ColorRgb behind) {
+    if (!s->visitors || contrast(color, behind) >= 3) return color;
+    return readable(color, &behind, 1, luminance(behind) < 0.18, 3);
+}
+
+/* Whoever flies past the top line covers it, so words never mix. */
+static bool covered(const Scene *s, int row, int x, int width) {
+    if (!s->visitors || row > 2) return false;
+    int y = 2 * (s->height - row);
+    for (int i = x; i < x + width && i < s->cols; i++)
+        if (s->visitors[y * s->cols + i].alpha >= 90 || s->visitors[(y + 1) * s->cols + i].alpha >= 90) return true;
+    return false;
+}
+
 /* Text over the sky keeps whatever is behind each cell. */
 static void sky_label(const Scene *s, int row, int col, int width,
                       ColorRgb color, bool bold, const char *text) {
@@ -336,11 +373,21 @@ static void sky_label(const Scene *s, int row, int col, int width,
         bool valid;
         int n = next_cell(&next, &valid);
         ColorRgb behind = scene_pixel(s, col - 1, y);
+        if (n && covered(s, row, col - 1, n)) {
+            run[len] = 0;
+            terminal_set_bg(bg);
+            label(row, start, col - start, over(s, color, bg), bold, run);
+            col += n;
+            start = col;
+            len = 0;
+            text = next;
+            continue;
+        }
         size_t bytes = (size_t)(next - text);
         if (len && ((n && !same_color(bg, behind)) || len + bytes >= sizeof(run))) {
             run[len] = 0;
             terminal_set_bg(bg);
-            label(row, start, col - start, color, bold, run);
+            label(row, start, col - start, over(s, color, bg), bold, run);
             start = col;
             len = 0;
         }
@@ -352,7 +399,7 @@ static void sky_label(const Scene *s, int row, int col, int width,
     }
     run[len] = 0;
     terminal_set_bg(bg);
-    label(row, start, col - start, color, bold, run);
+    label(row, start, col - start, over(s, color, bg), bold, run);
 }
 
 static void sky_centered(const Scene *s, int row, ColorRgb color, const char *text) {
@@ -399,7 +446,7 @@ static void sky_info(const App *app, const Scene *s, const struct tm *now, int w
     }
 }
 
-static void draw_clock(const App *app, Layout l, Sky sky, bool sun, Weather weather,
+static void draw_clock(App *app, Layout l, Sky sky, bool sun, Weather weather,
                        int cols, const struct tm *now) {
     const Theme *t = &app->theme;
     int h = l.scale ? clock_digits_height(l.scale) : 1;
@@ -407,6 +454,9 @@ static void draw_clock(const App *app, Layout l, Sky sky, bool sun, Weather weat
     int gap = l.date && spare >= 2;
     int start = 1 + (spare - gap + 1) / 2;
     Scene scene = scene_for(sky, sun, weather, cols, l.sky, l.clock_width, t);
+    Digits digits = {.x = (cols - l.clock_width) / 2, .top = 2 * (l.sky - start + 1), .scale = l.scale,
+                     .step = clock_digits_char_width(l.scale) + l.scale * ECLOCK_CHAR_SPACING};
+    visitors_update(app->visitors, &scene, &digits, now, weather.ms, app->config.sky.visitors);
     draw_sky(&scene, t);
     /* Digits must stand out from the sky and from any cloud passing by. */
     ColorRgb behind[4] = {sky_color(sky, start, l.sky), sky_color(sky, start + h - 1, l.sky)};
@@ -683,7 +733,8 @@ static void draw_footer(const App *app, int rows, int cols, int height) {
     static const struct { const char *key, *name, *short_name; } keys[] = {
         {"q", "Sair", "sair"}, {"r", "Atualizar", "atual."},
         {"s", "Segundos", "seg"}, {"d", "Data", "data"},
-        {"p", "ESAA", "ESAA"}, {"c", "Conversas", "conv"}, {"+/-", "Tamanho", "tam"}
+        {"p", "ESAA", "ESAA"}, {"c", "Conversas", "conv"}, {"+/-", "Tamanho", "tam"},
+        {"v", "Visita", "visita"}
     };
     bool compact = cols < 111;
     for (size_t i = 0; i < sizeof(keys)/sizeof(keys[0]); i++) {

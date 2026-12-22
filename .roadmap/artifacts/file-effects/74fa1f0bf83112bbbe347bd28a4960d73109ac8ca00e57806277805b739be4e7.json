@@ -1,0 +1,13 @@
+{
+  "after_sha256": "792794555aaf0c773adfbdcec32d3e33ac4bda269fb6b8ac547db889ceabed2e",
+  "artifact_id": "ART-792794555aaf0c773adfbdcec32d3e33ac4bda269fb6b8ac547db889ceabed2e",
+  "artifact_sha256": "74fa1f0bf83112bbbe347bd28a4960d73109ac8ca00e57806277805b739be4e7",
+  "before_sha256": "97bfa0b33d2c36040851b4ec24e318abda059a18d08fa6780549d8153f109ba8",
+  "bytes": 1769,
+  "content": "#ifndef ECLOCK_APP_H\n#define ECLOCK_APP_H\n\n#include \"config.h\"\n#include \"theme.h\"\n#include \"widgets.h\"\n\ntypedef struct {\n    Config config;\n    Theme theme;\n    WidgetRuntime widgets[ECLOCK_MAX_WIDGETS];\n    int widget_count;\n\n    /* Asks for the coordinates of the city and its weather in the background */\n    WidgetRuntime locator;\n    bool has_locator;\n    bool has_place;\n    double latitude, longitude;\n    time_t weather_time;\n    int forecast_cover, forecast_rain;\n    double temperature;\n\n    /* What the header is showing now */\n    int cover, rain;\n    long long last_ease, last_frame;\n    bool stars_out;\n    struct Visitors *visitors;\n\n    bool show_seconds;\n    bool show_date;\n    int size;\n    char language[16];\n    bool privacy_mode;\n\n    /* Interactive prompt for ESAA or Conversation path */\n    bool prompt_active;\n    char prompt_target[32];\n    char prompt_input[512];\n    int prompt_cursor;\n    char prompt_status[1024];\n    bool prompt_status_is_error;\n    time_t prompt_status_time;\n} App;\n\nvoid app_init(App *app, const Config *cfg);\nvoid app_free(App *app);\nvoid app_toggle_seconds(App *app);\nvoid app_toggle_date(App *app);\nvoid app_grow(App *app);\nvoid app_shrink(App *app);\nvoid app_refresh_widgets(App *app, bool force);\nbool app_tick(App *app);\nbool app_read_sky(App *app, const char *text);\nbool app_frame_due(const App *app);\nint app_frame_wait(const App *app);\nvoid app_visit(App *app);\nvoid app_draw(App *app, bool full_clear);\n\nvoid app_prompt_start(App *app);\nvoid app_prompt_start_conversation(App *app);\nbool app_prompt_handle_key(App *app, int key);\n\nvoid app_calculate_widget_widths(int total_width, int widget_count,\n                                 const WidgetRuntime *widgets, int *out_widths);\n\n#endif /* ECLOCK_APP_H */\n",
+  "effect_scope": "workspace",
+  "encoding": "utf-8",
+  "path": "include/app.h",
+  "source_path": "include/app.h",
+  "ts": "2026-12-22T20:33:05Z"
+}

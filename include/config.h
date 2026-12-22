@@ -40,6 +40,7 @@ typedef struct {
     char city[128];
     bool weather;
     bool animations;
+    bool visitors;
 } SkyConfig;
 
 typedef struct {

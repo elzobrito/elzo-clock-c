@@ -90,7 +90,7 @@ static int ridge(int x, int span, const int *peaks, int height) {
     return h * height / 10000;
 }
 
-static int terrain(int x, int cols, int height, int y, int side) {
+static int terrain(int x, int cols, int height, int y, int side, bool floor_only) {
     static const int back[]  = {65, 78, 55, 86, 58, 39, 54, 36, 45, 18, 0};
     static const int front[] = {56, 39, 53, 35, 25, 36, 26, 13, 17, 10, 0};
     static const int near[]  = {30, 25, 18, 21, 14, 9, 12, 7, 3, 2, 0};
@@ -107,6 +107,7 @@ static int terrain(int x, int cols, int height, int y, int side) {
     }
     int base = ridge(x, span, near, depth);
     if (y < base) return 3;
+    if (floor_only) return 0;
     /* Small clusters of firs on the closest ridge. */
     if (height >= 14 && span >= 35 && x < smaller(span / 2, side - 5)) {
         int center = (x / 7) * 7 + 3;
@@ -264,8 +265,15 @@ static ColorRgb moon_pixel(const Scene *s, int dx, int dy, ColorRgb sky) {
     return mix(c, sky, lit ? s->strength : 9);
 }
 
-ColorRgb scene_pixel(const Scene *s, int x, int y) {
-    int ground = s->land && y < 26 ? terrain(x, s->cols, s->height, y, s->side) : 0;
+int scene_floor(const Scene *s, int x) {
+    int y = 0;
+    while (s->land && y < 26 && terrain(x, s->cols, s->height, y, s->side, true)) y++;
+    return y;
+}
+
+static ColorRgb backdrop(const Scene *s, int x, int y, bool *land) {
+    int ground = s->land && y < 26 ? terrain(x, s->cols, s->height, y, s->side, false) : 0;
+    *land = ground;
     if (ground) return s->ground[ground];
     ColorRgb sky = sky_color(s->sky, s->height - y / 2, s->height), c = sky;
     if (s->meteor >= 0) {
@@ -288,6 +296,14 @@ ColorRgb scene_pixel(const Scene *s, int x, int y) {
         if (tone >= 0) c = mix(s->cloud[tone], c, cloud->opacity);
     }
     return c;
+}
+
+ColorRgb scene_pixel(const Scene *s, int x, int y) {
+    bool land;
+    ColorRgb c = backdrop(s, x, y, &land);
+    if (!s->visitors || x < 0 || x >= s->cols || y < 0 || y >= 2 * s->height) return c;
+    const ScenePixel *p = &s->visitors[y * s->cols + x];
+    return p->alpha && (p->front || !land) ? mix(p->color, c, p->alpha) : c;
 }
 
 /* Falling streaks, two half cells tall, each column with its own pace. */
