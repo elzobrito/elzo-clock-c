@@ -37,6 +37,7 @@ void test_clock_fits_terminal(void);
 void test_prompt_utf8_backspace(void);
 void test_private_agenda_text(void);
 void test_terminal_frame_diff(void);
+void test_sky_cycle(void);
 
 int main(void) {
     printf("========================================\n");
@@ -69,6 +70,7 @@ int main(void) {
     RUN_TEST(test_widget_runtime_free_fast_cleanup);
 
     /* Layout */
+    RUN_TEST(test_sky_cycle);
     RUN_TEST(test_terminal_frame_diff);
     RUN_TEST(test_private_agenda_text);
     RUN_TEST(test_prompt_utf8_backspace);

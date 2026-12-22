@@ -2,6 +2,7 @@
 #define ECLOCK_DISPLAY_H
 
 #include "clock_digits.h"
+#include "theme.h"
 #include "sanitize.h"
 #include <stdlib.h>
 #include <stdio.h>
@@ -70,6 +71,62 @@ static inline char *private_agenda_text(const char *line) {
     char *out = malloc((size_t)len + sizeof(" •••"));
     if (out) snprintf(out, (size_t)len + sizeof(" •••"), "%.*s%s•••", len, s, len ? " " : "");
     return out;
+}
+
+typedef enum { NIGHT, DAWN, DAY, DUSK } SkyPhase;
+
+/* Local civil time, independent of location services and network access. */
+static inline SkyPhase sky_phase(int hour) {
+    if (hour < 6 || hour >= 18) return NIGHT;
+    if (hour < 8) return DAWN;
+    return hour < 17 ? DAY : DUSK;
+}
+
+/* Start from the configured theme on every frame so midnight restores
+ * the original colors and explicitly selected themes stay unchanged. */
+static inline Theme phase_palette(Theme t, SkyPhase phase) {
+    if (strcmp(t.name, "Serra Lunar") || phase == NIGHT) return t;
+    if (phase == DAY) {
+        t.clock = (ColorRgb){12, 52, 86};
+        t.clock_border = (ColorRgb){42, 100, 133};
+        t.widget_title = (ColorRgb){162, 61, 10};
+        t.brand_fg = (ColorRgb){216, 233, 240};
+        t.header_border = (ColorRgb){248, 252, 253};
+        t.widget_border = (ColorRgb){189, 213, 224};
+        t.widget_body = (ColorRgb){22, 49, 70};
+        t.subtitle = (ColorRgb){68, 94, 113};
+        t.accent_a = (ColorRgb){9, 91, 163};
+        t.accent_b = (ColorRgb){104, 61, 152};
+        t.accent_ok = (ColorRgb){0, 106, 85};
+        t.accent_today = (ColorRgb){180, 34, 51};
+    } else if (phase == DAWN) {
+        t.clock = (ColorRgb){67, 41, 78};
+        t.clock_border = (ColorRgb){113, 70, 99};
+        t.widget_title = (ColorRgb){153, 52, 37};
+        t.brand_fg = (ColorRgb){242, 217, 206};
+        t.header_border = (ColorRgb){255, 246, 237};
+        t.widget_border = (ColorRgb){228, 195, 183};
+        t.widget_body = (ColorRgb){63, 40, 59};
+        t.subtitle = (ColorRgb){108, 78, 83};
+        t.accent_a = (ColorRgb){53, 85, 133};
+        t.accent_b = (ColorRgb){121, 56, 126};
+        t.accent_ok = (ColorRgb){15, 100, 89};
+        t.accent_today = (ColorRgb){169, 24, 65};
+    } else {
+        t.clock = (ColorRgb){255, 241, 202};
+        t.clock_border = (ColorRgb){255, 181, 169};
+        t.widget_title = (ColorRgb){255, 205, 103};
+        t.brand_fg = (ColorRgb){46, 23, 44};
+        t.header_border = (ColorRgb){72, 37, 60};
+        t.widget_border = (ColorRgb){111, 62, 81};
+        t.widget_body = (ColorRgb){255, 238, 226};
+        t.subtitle = (ColorRgb){229, 188, 193};
+        t.accent_a = (ColorRgb){255, 178, 147};
+        t.accent_b = (ColorRgb){244, 186, 243};
+    }
+    t.footer = t.widget_body;
+    t.date = t.brand_bg = t.footer_key = t.clock;
+    return t;
 }
 
 typedef struct {

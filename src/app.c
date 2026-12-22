@@ -218,9 +218,15 @@ static void centered(int row, int cols, ColorRgb color, const char *s) {
     label(row, (cols - width) / 2 + 1, width, color, true, s);
 }
 
-static ColorRgb sky_color(int row, int height) {
+static ColorRgb sky_color(SkyPhase phase, int row, int height) {
     int level = 100 * row / height;
     int glow = level * level / 100;
+    switch (phase) {
+        case DAWN: return (ColorRgb){187 + level * 2 / 3, 163 + glow / 2, 206 - level / 2};
+        case DAY:  return (ColorRgb){112 + level, 191 + level / 2, 238 + level / 10};
+        case DUSK: return (ColorRgb){67 + glow * 17 / 10, 28 + glow, 77 + glow / 4};
+        case NIGHT: break;
+    }
     return (ColorRgb){16 + glow, 20 + glow / 2, 39 + glow};
 }
 
@@ -263,11 +269,24 @@ static int terrain(int x, int cols, int height, int y, int side) {
     return y < ridge(x, span, back, depth) ? 1 : 0;
 }
 
-static void draw_sky(int cols, int height, int clock_width, const Theme *t) {
+static void draw_sky(SkyPhase phase, int cols, int height, int clock_width, const Theme *t) {
     ColorRgb colors[] = {{0}, {87, 84, 149}, {47, 53, 98}, t->brand_fg};
+    bool sun = phase != NIGHT;
+    if (phase == DAWN) {
+        colors[1] = (ColorRgb){174, 116, 132};
+        colors[2] = (ColorRgb){119, 81, 113};
+        colors[3] = (ColorRgb){72, 53, 83};
+    } else if (phase == DAY) {
+        colors[3] = (ColorRgb){16, 62, 72};
+        colors[1] = (ColorRgb){94, 155, 178};
+        colors[2] = (ColorRgb){42, 110, 130};
+    } else if (sun) {
+        colors[1] = (ColorRgb){131, 83, 121};
+        colors[2] = (ColorRgb){72, 54, 96};
+    }
     int side = (cols - clock_width) / 2 - 2;
     for (int r = 1; r <= height; r++) {
-        colors[0] = sky_color(r, height);
+        colors[0] = sky_color(phase, r, height);
         terminal_move_to(r, 1);
         terminal_set_bg(colors[0]);
         int bg = 0;
@@ -286,7 +305,7 @@ static void draw_sky(int cols, int height, int clock_width, const Theme *t) {
             if (bottom != top) {
                 terminal_set_fg(colors[bottom]);
                 terminal_write("▄");
-            } else if (!top && r > 2 && (x < side || x >= cols - side) && hash % 39 == 0) {
+            } else if (!sun && !top && r > 2 && (x < side || x >= cols - side) && hash % 39 == 0) {
                 terminal_set_fg(hash % 5 ? t->clock_border : t->date);
                 terminal_write(hash % 5 ? "·" : "✦");
             } else {
@@ -294,21 +313,37 @@ static void draw_sky(int cols, int height, int clock_width, const Theme *t) {
             }
         }
     }
-    if (side >= 23 && height >= 14) {
-        /* A crescent cut out of a nine-pixel disk. */
-        int cx = cols - side / 2;
-        for (int y = -4; y <= 4; y += 2) {
-            int row = height / 3 + y / 2;
-            terminal_set_bg(sky_color(row, height));
-            terminal_set_fg(t->widget_title);
-            for (int x = -4; x <= 4; x++) {
-                int bits = 0;
-                for (int j = y; j <= y + 1; j++)
-                    bits = 2 * bits + (x*x + j*j <= 19 && (x-2)*(x-2) + (j+2)*(j+2) > 15);
-                if (bits) {
-                    terminal_move_to(row, cx + x);
-                    terminal_write(bits == 3 ? "█" : bits == 2 ? "▀" : "▄");
-                }
+    /* Keep the disk below the header and above the ridges. Use a
+     * smaller symbol in the margins of compact layouts. */
+    if (side < 7 || height < 8) return;
+    int cx = cols - side / 2;
+    int cy = height / 3 + 1;
+    ColorRgb light = sun ? (ColorRgb){255, 222, 104} : t->widget_title;
+    terminal_set_fg(light);
+    if (side < 23 || height < 17) {
+        terminal_set_bg(sky_color(phase, cy, height));
+        terminal_move_to(cy, cx);
+        terminal_write(sun ? "☀" : "☾");
+        return;
+    }
+
+    /* Each terminal row holds two vertical pixels. */
+    int radius = sun ? 6 : 4;
+    for (int y = -radius; y <= radius; y += 2) {
+        int row = cy + y / 2;
+        terminal_set_bg(sky_color(phase, row, height));
+        for (int x = -radius; x <= radius; x++) {
+            int bits = 0;
+            for (int j = y; j <= y + 1; j++) {
+                int d = x*x + j*j;
+                bool ray = d >= 32 && d <= 38 && (!x || !j || abs(x) == abs(j));
+                bool lit = sun ? (d <= 19 || ray) :
+                           (d <= 19 && (x-2)*(x-2) + (j+2)*(j+2) > 15);
+                bits = 2 * bits + lit;
+            }
+            if (bits) {
+                terminal_move_to(row, cx + x);
+                terminal_write(bits == 3 ? "█" : bits == 2 ? "▀" : "▄");
             }
         }
     }
@@ -320,18 +355,19 @@ static void draw_clock(const App *app, Layout l, int cols, const struct tm *now)
     int spare = l.sky - h - l.date;
     int gap = l.date && spare >= 2;
     int start = 1 + (spare - gap + 1) / 2;
-    draw_sky(cols, l.sky, l.clock_width, t);
+    SkyPhase phase = !strcmp(t->name, "Serra Lunar") ? sky_phase(now->tm_hour) : NIGHT;
+    draw_sky(phase, cols, l.sky, l.clock_width, t);
 
     if (start >= 3 && cols >= 40) {
         int row = start >= 4 ? 2 : 1;
-        terminal_set_bg(sky_color(row, l.sky));
+        terminal_set_bg(sky_color(phase, row, l.sky));
         label(row, 3, 16, t->brand_bg, true, "▂▅█  elzo-clock");
         char zone[16] = {0};
         strftime(zone, sizeof(zone), "%z", now);
         char info[128];
         snprintf(info, sizeof(info), "%s  /  UTC%.3s:%.2s", t->name, zone, zone + 3);
         int width = smaller(cells(info), cols - 22);
-        label(row, cols - width - 1, width, t->footer, false, info);
+        label(row, cols - width - 1, width, phase == DAY ? t->date : t->footer, false, info);
     }
 
     char time_str[16];
@@ -345,7 +381,7 @@ static void draw_clock(const App *app, Layout l, int cols, const struct tm *now)
             terminal_set_fg(time_str[i] == ':' ? t->clock_border :
                             i >= 6 ? t->widget_title : t->clock);
             for (int r = 0; r < count; r++) {
-                terminal_set_bg(sky_color(start + r, l.sky));
+                terminal_set_bg(sky_color(phase, start + r, l.sky));
                 terminal_move_to(start + r, x);
                 terminal_write(lines[r]);
             }
@@ -353,7 +389,7 @@ static void draw_clock(const App *app, Layout l, int cols, const struct tm *now)
             clock_digits_free_lines(lines, count);
         }
     } else {
-        terminal_set_bg(sky_color(start, l.sky));
+        terminal_set_bg(sky_color(phase, start, l.sky));
         centered(start, cols, t->clock, time_str);
     }
 
@@ -363,7 +399,7 @@ static void draw_clock(const App *app, Layout l, int cols, const struct tm *now)
         if (cells(date) > cols - 2) strftime(date, sizeof(date), "%Y-%m-%d", now);
         if (date[0] >= 'a' && date[0] <= 'z') date[0] = (char)toupper(date[0]);
         int row = start + h + gap;
-        terminal_set_bg(sky_color(row, l.sky));
+        terminal_set_bg(sky_color(phase, row, l.sky));
         centered(row, cols, t->date, date);
     }
 }
@@ -840,6 +876,7 @@ void app_draw(App *app, bool full_clear) {
     struct tm now;
     localtime_r(&stamp, &now);
 
+    app->theme = phase_palette(theme_named(app->config.clock.color), sky_phase(now.tm_hour));
     terminal_begin_frame();
     if (full_clear) terminal_clear();
     draw_clock(app, l, cols, &now);

@@ -157,3 +157,23 @@ void test_terminal_frame_diff(void) {
     TEST_ASSERT(style > next, "style-only updates reach terminal");
     TEST_ASSERT(full - style >= first, "explicit invalidation redraws even unchanged cells");
 }
+
+void test_sky_cycle(void) {
+    Theme base = theme_named("serra-lunar");
+    Theme day = phase_palette(base, DAY);
+    Theme dawn = phase_palette(base, DAWN);
+    Theme dusk = phase_palette(base, DUSK);
+    TEST_ASSERT(day.header_border.r > 235 && day.clock.r < 40, "day is light with dark digits");
+    TEST_ASSERT(dawn.header_border.b < day.header_border.b && dawn.clock.r != day.clock.r, "distinct dawn");
+    TEST_ASSERT(dusk.header_border.r > base.header_border.r && dusk.clock.r != base.clock.r, "distinct dusk");
+    TEST_ASSERT(phase_palette(base, NIGHT).clock.r == base.clock.r, "original night");
+    Theme blue = theme_named("blue");
+    TEST_ASSERT(phase_palette(blue, DAY).clock.r == blue.clock.r, "manual theme");
+    for (int hour = 0; hour < 24; hour++) {
+        SkyPhase phase = sky_phase(hour);
+        TEST_ASSERT((phase == NIGHT) == (hour < 6 || hour >= 18), "moon only at night");
+    }
+    TEST_ASSERT(sky_phase(6) == DAWN && sky_phase(7) == DAWN, "sunrise");
+    TEST_ASSERT(sky_phase(8) == DAY && sky_phase(16) == DAY, "daylight");
+    TEST_ASSERT(sky_phase(17) == DUSK, "sunset");
+}

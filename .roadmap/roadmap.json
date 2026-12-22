@@ -7,11 +7,11 @@
     "run": {
       "run_id": "RUN-0001",
       "status": "success",
-      "last_event_seq": 294,
-      "projection_hash_sha256": "23f92041a42cb3fc6dc644aedc9d732b7534cdeb4830d06b9f79f2bbe791377c",
+      "last_event_seq": 308,
+      "projection_hash_sha256": "c6af586a2cf3d82eddaf2dd765cab43d406f763050c33819031ac13cf07d58f9",
       "verify_status": "ok"
     },
-    "updated_at": "2026-12-22T02:15:05Z"
+    "updated_at": "2026-12-22T11:55:34Z"
   },
   "project": {
     "name": "esaa-core",
@@ -891,14 +891,117 @@
         ]
       },
       "completed_at": "2026-12-22T02:15:05Z"
+    },
+    {
+      "task_id": "ECLOCK-CICLO-SOLAR",
+      "task_kind": "impl",
+      "title": "Paisagem conforme a hora local no eclock",
+      "description": "Em /home/elzobrito/desenvolvimento/elzo-clock-c adaptar céu, sol, estrelas e lua conforme hora local, mantendo a renderização incremental, atalhos e configurações. Testar em cópia e instalar localmente conforme fluxo anterior, sem push.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "src/app.c",
+        "src/display.h",
+        "tests/test_layout.c",
+        "tests/test_runner.c"
+      ],
+      "outputs": {
+        "files": [
+          "src/app.c",
+          "src/display.h",
+          "tests/test_layout.c",
+          "tests/test_runner.c"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "acceptance_criteria": [
+        "Sol de dia, lua à noite e transições automáticas, sem alterar o relógio do sistema. Testes de horários e terminal."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T11:25:06Z",
+      "verification": {
+        "checks": [
+          "27/27 testes C. PTY com TZ isolado confirmou as quatro paletas e sol/lua às 5,6,7,8,16,17,18,23 horas.",
+          "VTE 204x56, 170 capturas com dados simulados, somente dígitos mudaram (4 vezes)."
+        ]
+      },
+      "completed_at": "2026-12-22T11:26:15Z"
+    },
+    {
+      "task_id": "ECLOCK-PALETA",
+      "task_kind": "impl",
+      "title": "Paletas completas por horário no Serra Lunar",
+      "description": "Em /home/elzobrito/desenvolvimento/elzo-clock-c ampliar variação cromática para toda a interface conforme pedido. Preservar noite e temas manuais. Validar em cópia e atualizar instalação local, sem push.",
+      "status": "done",
+      "depends_on": [
+        "ECLOCK-CICLO-SOLAR"
+      ],
+      "targets": [
+        "src/app.c",
+        "src/display.h",
+        "tests/test_layout.c"
+      ],
+      "outputs": {
+        "files": [
+          "src/app.c",
+          "src/display.h",
+          "tests/test_layout.c"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "acceptance_criteria": [
+        "Cores distintas no relógio, paisagem e painéis nas quatro fases com contraste, testes e capturas."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T11:27:26Z",
+      "verification": {
+        "checks": [
+          "27/27 testes. Capturas em VTE às 6, 10, 17 e 23 horas com dados simulados demonstram quatro paletas completas.",
+          "PTY em oito horários e medição VTE 164 amostras com alterações somente nos dígitos."
+        ]
+      },
+      "completed_at": "2026-12-22T11:28:38Z"
+    },
+    {
+      "task_id": "ECLOCK-GIT-CICLO",
+      "task_kind": "impl",
+      "title": "Validar índice do ciclo solar para commit e push",
+      "description": "Em /home/elzobrito/desenvolvimento/elzo-clock-c preparar fontes e testes do ciclo Serra Lunar e registros ESAA para origin/main. Excluir alterações anteriores de timeout e validar o índice em cópia isolada.",
+      "status": "done",
+      "depends_on": [
+        "ECLOCK-PALETA"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Índice sem timeout, testes C e Python aprovados e destino confirmado."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-22T11:55:17Z",
+      "verification": {
+        "checks": [
+          "Índice isolado: make all test 27/27, pytest scripts/ 9/9. Apenas app.c, display.h e dois testes, sem timeout. origin/main em 7ecff89."
+        ]
+      },
+      "completed_at": "2026-12-22T11:55:34Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 29
+      "done": 32
     },
     "by_kind": {
-      "impl": 24,
+      "impl": 27,
       "qa": 3,
       "spec": 2
     }
