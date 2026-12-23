@@ -7,11 +7,11 @@
     "run": {
       "run_id": "RUN-0001",
       "status": "success",
-      "last_event_seq": 530,
-      "projection_hash_sha256": "99b0e050b58fe3f4739644ed649739f3a82cacbb5cfbd16873ba58c97e08913c",
+      "last_event_seq": 534,
+      "projection_hash_sha256": "bfcdde85a9049a117ef9165bb3c3ec5e15dcd414558143311a861e75ad0410af",
       "verify_status": "ok"
     },
-    "updated_at": "2026-12-23T12:54:17Z"
+    "updated_at": "2026-12-23T13:22:54Z"
   },
   "project": {
     "name": "esaa-core",
@@ -2810,15 +2810,49 @@
         ]
       },
       "completed_at": "2026-12-23T12:54:17Z"
+    },
+    {
+      "task_id": "ECLOCK-README-ATUAL",
+      "task_kind": "impl",
+      "title": "Atualizar o README e publicar",
+      "description": "Corrigir testes, instalação e atualização; citar visitas e descanso de tela. Commit e push pedidos pelo usuário.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [
+        "README.md"
+      ],
+      "outputs": {
+        "files": [
+          "README.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "README.md"
+      ],
+      "task_type": "release",
+      "acceptance_criteria": [
+        "README de acordo com o código e comandos testados."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-23T13:22:54Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Compilação, 48 testes em C, 25 em Python e comando de instalação executados em cópia limpa."
+        ]
+      }
     }
   ],
   "indexes": {
     "by_status": {
       "done": 81,
+      "review": 1,
       "todo": 2
     },
     "by_kind": {
-      "impl": 77,
+      "impl": 78,
       "qa": 3,
       "spec": 3
     }
