@@ -7,11 +7,11 @@
     "run": {
       "run_id": "RUN-0001",
       "status": "success",
-      "last_event_seq": 540,
-      "projection_hash_sha256": "dc30b7f8fb46491820b77ebcaf0ebdadd02547de0f01d8eb10ab6243ba11fbd2",
+      "last_event_seq": 553,
+      "projection_hash_sha256": "5a92218dc22f4d08ebfac3675344e1b569897c0d080b3abb4cd2a7d8e6c58484",
       "verify_status": "ok"
     },
-    "updated_at": "2026-12-23T13:31:35Z"
+    "updated_at": "2026-12-23T14:28:18Z"
   },
   "project": {
     "name": "esaa-core",
@@ -2880,15 +2880,110 @@
         ]
       },
       "completed_at": "2026-12-23T13:31:35Z"
+    },
+    {
+      "task_id": "ECLOCK-OVO-FRITO",
+      "task_kind": "impl",
+      "title": "Ovo que frita no calor e casa longe do lago",
+      "description": "A partir de 30 graus, um ovo cai do carro e frita no asfalto. Em janelas estreitas, a casa se afasta da margem para o lago não a cobrir.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "src/app.c",
+          "src/daily.c",
+          "src/scene.c",
+          "src/scene.h",
+          "src/visitors.c",
+          "src/visitors.h",
+          "tests/test_layout.c",
+          "README.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "README.md"
+      ],
+      "task_type": "feature",
+      "acceptance_criteria": [
+        "A cena só vem sozinha no calor, de dia e sem chuva, e mostra a temperatura.",
+        "Casa inteira em todas as larguras testadas e cenas anteriores idênticas."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-23T14:26:13Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Pesos cobertos por teste; quadros conferidos em 132x102, 238x55 com e sem painéis e 80x24, de dia, de noite e espelhado.",
+          "AC2:note:Teste da casa inteira falha com o código antigo e passa com o novo; 336 comparações das 84 cenas idênticas; 48 testes, também com ASan, e programa real com ASan em três tamanhos."
+        ]
+      },
+      "completed_at": "2026-12-23T14:28:13Z"
+    },
+    {
+      "task_id": "ECLOCK-INSTALAR-OVO",
+      "task_kind": "impl",
+      "title": "Instalar o ovo frito e a correção da casa",
+      "description": "Compila das fontes registradas e troca o binário, com cópia do anterior.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Binário instalado igual ao compilado e execução sem erros."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-23T14:26:14Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Binário idêntico ao compilado; execução em 132x102 e 238x55 com saída 0. Cópia anterior em eclock.20261223-112622."
+        ]
+      },
+      "completed_at": "2026-12-23T14:28:14Z"
+    },
+    {
+      "task_id": "ECLOCK-PUBLICAR-OVO",
+      "task_kind": "impl",
+      "title": "Publicar o ovo frito e a correção da casa",
+      "description": "Commit, teste em clone limpo, revisões e push na main, autorizados pelo usuário.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Clone limpo com testes passando e remoto igual ao local."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-23T14:28:05Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Clone limpo com 48 testes em C e 25 em Python; push de 0a14489 conferido no remoto."
+        ]
+      },
+      "completed_at": "2026-12-23T14:28:18Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 83,
+      "done": 86,
       "todo": 2
     },
     "by_kind": {
-      "impl": 79,
+      "impl": 82,
       "qa": 3,
       "spec": 3
     }
