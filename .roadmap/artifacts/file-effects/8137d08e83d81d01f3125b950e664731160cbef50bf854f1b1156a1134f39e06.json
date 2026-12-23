@@ -1,0 +1,13 @@
+{
+  "after_sha256": "3610a4468f7e68d2d309d0f168939b57d8703f9ace0f5036c0bbe36644d866ae",
+  "artifact_id": "ART-3610a4468f7e68d2d309d0f168939b57d8703f9ace0f5036c0bbe36644d866ae",
+  "artifact_sha256": "8137d08e83d81d01f3125b950e664731160cbef50bf854f1b1156a1134f39e06",
+  "before_sha256": "1cc593dd82cdcf1dfc48d90ed0f0ec081063d0b31e30c050e61c321ace8fecf4",
+  "bytes": 1621,
+  "content": "CC ?= gcc\nCFLAGS ?= -std=c99 -Wall -Wextra -pedantic -O2\nCPPFLAGS = -Iinclude -Ivendor/tomlc99 -D_POSIX_C_SOURCE=200809L -D_DEFAULT_SOURCE -D_GNU_SOURCE\nLDFLAGS ?=\nLDLIBS = -lpthread -lm\n\nifeq ($(ASAN),1)\n    CFLAGS += -fsanitize=address,undefined -g\n    LDFLAGS += -fsanitize=address,undefined\nendif\n\nifeq ($(DEBUG),1)\n    CFLAGS += -g -O0\nendif\n\nSRCS = src/main.c \\\n       src/terminal.c \\\n       src/clock_digits.c \\\n       src/theme.c \\\n       src/sun.c \\\n       src/scene.c \\\n       src/visitors.c \\\n       src/stage.c \\\n       src/holidays.c \\\n       src/daily.c \\\n       src/memes.c \\\n       src/config.c \\\n       src/sanitize.c \\\n       src/widgets.c \\\n       src/app.c \\\n       vendor/tomlc99/toml.c\n\nOBJS = $(patsubst src/%.c,obj/%.o,$(filter src/%,$(SRCS))) obj/vendor_toml.o\nTARGET = bin/eclock\n\nTEST_SRCS = tests/test_runner.c \\\n            tests/test_clock_digits.c \\\n            tests/test_sanitize.c \\\n            tests/test_config.c \\\n            tests/test_layout.c\n\nTEST_OBJS = $(patsubst tests/%.c,obj/tests/%.o,$(TEST_SRCS))\nTEST_TARGET = bin/test_runner\n\n.PHONY: all clean test\n\nall: $(TARGET)\n\n$(TARGET): $(OBJS) | bin\n\t$(CC) $(LDFLAGS) -o $@ $(OBJS) $(LDLIBS)\n\nobj/%.o: src/%.c | obj\n\t$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@\n\nobj/vendor_toml.o: vendor/tomlc99/toml.c | obj\n\t$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@\n\nbin obj obj/tests:\n\tmkdir -p $@\n\ntest: $(TEST_TARGET)\n\t@./$(TEST_TARGET)\n\n$(TEST_TARGET): $(filter-out obj/main.o,$(OBJS)) $(TEST_OBJS) | bin\n\t$(CC) $(LDFLAGS) -o $@ $^ $(LDLIBS)\n\nobj/tests/%.o: tests/%.c | obj/tests\n\t$(CC) $(CPPFLAGS) $(CFLAGS) -c $< -o $@\n\nclean:\n\trm -rf obj bin\n",
+  "effect_scope": "workspace",
+  "encoding": "utf-8",
+  "path": "Makefile",
+  "source_path": "Makefile",
+  "ts": "2026-12-23T03:43:39Z"
+}

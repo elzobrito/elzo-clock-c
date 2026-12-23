@@ -7,11 +7,11 @@
     "run": {
       "run_id": "RUN-0001",
       "status": "success",
-      "last_event_seq": 516,
-      "projection_hash_sha256": "b5ee9fa204e7f618cc39e89b60ec74d5ae2f4ee02219297d2699b65ffd2067b1",
+      "last_event_seq": 530,
+      "projection_hash_sha256": "99b0e050b58fe3f4739644ed649739f3a82cacbb5cfbd16873ba58c97e08913c",
       "verify_status": "ok"
     },
-    "updated_at": "2026-12-23T01:07:59Z"
+    "updated_at": "2026-12-23T12:54:17Z"
   },
   "project": {
     "name": "esaa-core",
@@ -2689,15 +2689,136 @@
         ]
       },
       "completed_at": "2026-12-23T01:07:59Z"
+    },
+    {
+      "task_id": "ECLOCK-VISITAS-MEMES",
+      "task_kind": "impl",
+      "title": "Quatro memes em pixel art: nuvens, arca, baile e estrela cadente",
+      "description": "Quem passeia olhando as nuvens e vê um animal; chuva, enchente, arca e os dinossauros atrasados; convite para o baile e pedido à estrela cadente, ambos com meteoro e um único clarão. Código novo em src/memes.c.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": [
+          "src/memes.c",
+          "src/visitors.c",
+          "src/visitors.h",
+          "src/stage.h",
+          "Makefile",
+          "README.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "Makefile",
+        "README.md"
+      ],
+      "task_type": "feature",
+      "acceptance_criteria": [
+        "As quatro cenas aparecem, terminam e cabem nos formatos de janela conferidos.",
+        "As 80 cenas anteriores continuam idênticas e os testes passam."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-23T03:37:11Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Quadros conferidos em 238x55 com e sem painéis, 160x42 e 80x24, de dia e de noite; 48 testes passam, também com ASan.",
+          "AC2:note:234 comparações das cenas anteriores idênticas byte a byte; programa real com ASan em três tamanhos sem erros."
+        ]
+      },
+      "completed_at": "2026-12-23T12:54:12Z"
+    },
+    {
+      "task_id": "ECLOCK-INSTALAR-MEMES",
+      "task_kind": "impl",
+      "title": "Instalar as cenas dos memes",
+      "description": "Compilar das fontes registradas e trocar o binário instalado, com cópia do anterior.",
+      "status": "todo",
+      "depends_on": [
+        "ECLOCK-VISITAS-MEMES"
+      ],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Binário instalado igual ao compilado e prova online sem erros."
+      ],
+      "superseded_by": [
+        "ECLOCK-INSTALAR-CENAS-MEMES"
+      ]
+    },
+    {
+      "task_id": "ECLOCK-INSTALAR-CENAS-MEMES",
+      "task_kind": "impl",
+      "title": "Instalar as cenas dos memes",
+      "description": "Substitui ECLOCK-INSTALAR-MEMES, criada por engano com dependência da revisão. Compila das fontes registradas e troca o binário, com cópia do anterior.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Binário instalado igual ao compilado e prova online sem erros."
+      ],
+      "supersedes": [
+        "ECLOCK-INSTALAR-MEMES"
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-23T03:45:12Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Binário idêntico ao compilado em pasta limpa, 48 testes e prova online com saída 0; anterior guardado."
+        ]
+      },
+      "completed_at": "2026-12-23T12:54:13Z"
+    },
+    {
+      "task_id": "ECLOCK-PUBLICAR-MEMES",
+      "task_kind": "impl",
+      "title": "Publicar as cenas dos memes",
+      "description": "Commit, teste em clone limpo, revisões e push na main, autorizados pelo usuário.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Clone limpo com testes passando e remoto igual ao local."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-23T12:53:55Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Clone limpo com 48 testes em C e 25 em Python; push de ca6fe9d conferido no remoto."
+        ]
+      },
+      "completed_at": "2026-12-23T12:54:17Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 78,
-      "todo": 1
+      "done": 81,
+      "todo": 2
     },
     "by_kind": {
-      "impl": 73,
+      "impl": 77,
       "qa": 3,
       "spec": 3
     }
