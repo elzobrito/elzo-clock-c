@@ -7,11 +7,11 @@
     "run": {
       "run_id": "RUN-0001",
       "status": "success",
-      "last_event_seq": 535,
-      "projection_hash_sha256": "7daaa4c10778919912999b808133dcc7437bc4b301ddab49d8b243e2d03097c9",
+      "last_event_seq": 539,
+      "projection_hash_sha256": "713eb5510f54f9a3d3fca91d4fa483dcaa13da485bed68df3e44759c98a1e0ae",
       "verify_status": "ok"
     },
-    "updated_at": "2026-12-23T13:23:46Z"
+    "updated_at": "2026-12-23T13:30:39Z"
   },
   "project": {
     "name": "esaa-core",
@@ -2844,15 +2844,51 @@
         ]
       },
       "completed_at": "2026-12-23T13:23:46Z"
+    },
+    {
+      "task_id": "ECLOCK-README-BRUXA",
+      "task_kind": "impl",
+      "title": "Mostrar o GIF da bruxa no README",
+      "description": "Adicionar docs/bruxa.gif e exibi-lo na seção Visitas. Commit e push na main.",
+      "status": "review",
+      "depends_on": [],
+      "targets": [
+        "README.md",
+        "docs/bruxa.gif"
+      ],
+      "outputs": {
+        "files": [
+          "README.md"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "README.md",
+        "docs/bruxa.gif"
+      ],
+      "task_type": "release",
+      "acceptance_criteria": [
+        "GIF animado publicado e exibido pelo README."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-23T13:30:39Z",
+      "verification": {
+        "checks": [
+          "AC1:note:docs/bruxa.gif com 295 quadros em repetição, sha256 15e38095e9a5da6b1f6ead89342015b9f65af02e28f39c59907972d27a074dd5; caminho relativo conferido no README."
+        ]
+      }
     }
   ],
   "indexes": {
     "by_status": {
       "done": 82,
+      "review": 1,
       "todo": 2
     },
     "by_kind": {
-      "impl": 78,
+      "impl": 79,
       "qa": 3,
       "spec": 3
     }
