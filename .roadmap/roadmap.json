@@ -7,11 +7,11 @@
     "run": {
       "run_id": "RUN-0001",
       "status": "success",
-      "last_event_seq": 476,
-      "projection_hash_sha256": "1de0f2505dd6e249d01e025efec1dd712d9ac26acd0c4bef695a16bbecae2add",
+      "last_event_seq": 516,
+      "projection_hash_sha256": "b5ee9fa204e7f618cc39e89b60ec74d5ae2f4ee02219297d2699b65ffd2067b1",
       "verify_status": "ok"
     },
-    "updated_at": "2026-12-23T00:34:30Z"
+    "updated_at": "2026-12-23T01:07:59Z"
   },
   "project": {
     "name": "esaa-core",
@@ -2408,15 +2408,296 @@
         ]
       },
       "completed_at": "2026-12-23T00:34:30Z"
+    },
+    {
+      "task_id": "ECLOCK-FOGUETE-CHAO",
+      "task_kind": "impl",
+      "title": "Levar as bases do foguete para o chão",
+      "description": "Pedido do usuário: em tela cheia, as plataformas de lançamento e de pouso ficam no campo do vale, não no meio da mata.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "src/visitors.c"
+      ],
+      "outputs": {
+        "files": [
+          "src/visitors.c"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "maintenance",
+      "acceptance_criteria": [
+        "As duas bases ficam no chão do vale; modo normal idêntico; testes passando."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-23T00:39:20Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Decolagem e pouso conferidos em imagem a 238x55 e 204x44; modo normal idêntico em 234 comparações; 48/48 testes, também com ASan."
+        ]
+      },
+      "completed_at": "2026-12-23T01:07:52Z"
+    },
+    {
+      "task_id": "ECLOCK-RELEASE-FOGUETE",
+      "task_kind": "impl",
+      "title": "Instalar as bases do foguete no chão",
+      "description": "Instalar bin/eclock em ~/.local/bin com backup. Sem commit ou push.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Binário idêntico ao compilado, backup conferido e execução limpa."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-23T00:39:24Z",
+      "verification": {
+        "checks": [
+          "AC1:note:cmp idêntico; backup eclock-a0097129.ztOYim; binário instalado executado em PTY, saída 0."
+        ]
+      },
+      "completed_at": "2026-12-23T01:07:52Z"
+    },
+    {
+      "task_id": "ECLOCK-SACI-CUCA",
+      "task_kind": "impl",
+      "title": "Contar a história do Saci com a Cuca",
+      "description": "Pedido do usuário: o Saci para de girar, fica tonto, cai, passarinhos rodam na cabeça e a Cuca o ajuda a ir embora, para que seja reconhecido.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "src/visitors.c"
+      ],
+      "outputs": {
+        "files": [
+          "src/visitors.c"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "maintenance",
+      "acceptance_criteria": [
+        "A história acontece inteira nos dois modos, o Saci é reconhecível e as outras cenas não mudam; testes passando."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-23T00:44:09Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Etapas conferidas em imagem de dia, à noite e com painéis; das 234 comparações do modo normal, só as duas do Saci mudaram; 48/48 testes, também com ASan."
+        ]
+      },
+      "completed_at": "2026-12-23T01:07:53Z"
+    },
+    {
+      "task_id": "ECLOCK-RELEASE-SACI",
+      "task_kind": "impl",
+      "title": "Instalar a história do Saci",
+      "description": "Instalar bin/eclock em ~/.local/bin com backup. Sem commit ou push.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Binário idêntico ao compilado, backup conferido e execução limpa."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-23T00:44:14Z",
+      "verification": {
+        "checks": [
+          "AC1:note:cmp idêntico; backup eclock-f23bf64c.slRy76; binário instalado executado em PTY, saída 0."
+        ]
+      },
+      "completed_at": "2026-12-23T01:07:53Z"
+    },
+    {
+      "task_id": "ECLOCK-ROSTOS-PERFIL",
+      "task_kind": "impl",
+      "title": "Fazer os personagens olharem para onde andam",
+      "description": "Pedido do usuário: o olho na beirada do rosto dava a impressão de andar de costas; e, quando o Saci levanta, os passarinhos somem.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "src/daily.c",
+        "src/holidays.c",
+        "src/visitors.c"
+      ],
+      "outputs": {
+        "files": [
+          "src/daily.c",
+          "src/holidays.c",
+          "src/visitors.c"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "maintenance",
+      "acceptance_criteria": [
+        "Rostos de perfil com o olho para dentro, coerentes com o caminho; Saci sem passarinho ao levantar; testes passando."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-23T00:55:16Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Cenas com pessoas conferidas em imagem; na comparação do modo normal só elas mudaram; 48/48 testes, também com ASan."
+        ]
+      },
+      "completed_at": "2026-12-23T01:07:54Z"
+    },
+    {
+      "task_id": "ECLOCK-RELEASE-ROSTOS",
+      "task_kind": "impl",
+      "title": "Instalar os rostos corrigidos",
+      "description": "Instalar bin/eclock em ~/.local/bin com backup. Sem commit ou push.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Binário idêntico ao compilado, backup conferido e execução limpa."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-23T00:55:20Z",
+      "verification": {
+        "checks": [
+          "AC1:note:cmp idêntico; backup eclock-dc8ab4b2.CvtemI; binário instalado executado em PTY, saída 0."
+        ]
+      },
+      "completed_at": "2026-12-23T01:07:54Z"
+    },
+    {
+      "task_id": "ECLOCK-BRUXA-SURPRESA",
+      "task_kind": "impl",
+      "title": "Criar o resgate da bruxa e a festa surpresa",
+      "description": "Pedido do usuário: uma bruxa cai da vassoura e é levada de ambulância por um enfermeiro com maca; e uma festa surpresa de aniversário, ligada com ! no fim do nome em birthdays.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "README.md",
+        "include/config.h",
+        "src/config.c",
+        "src/daily.c",
+        "src/visitors.c",
+        "src/visitors.h",
+        "tests/test_config.c",
+        "tests/test_layout.c"
+      ],
+      "outputs": {
+        "files": [
+          "README.md",
+          "include/config.h",
+          "src/config.c",
+          "src/daily.c",
+          "src/visitors.c",
+          "src/visitors.h",
+          "tests/test_config.c",
+          "tests/test_layout.c"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "include/config.h",
+        "README.md"
+      ],
+      "task_type": "feature",
+      "acceptance_criteria": [
+        "As duas histórias acontecem inteiras nos dois modos, o ! é lido da configuração e as outras cenas não mudam; testes passando."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-23T01:06:38Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Etapas conferidas em imagem de dia, à noite e com painéis; as 78 cenas anteriores idênticas em 234 comparações; 48/48 testes, também com ASan."
+        ]
+      },
+      "completed_at": "2026-12-23T01:07:55Z"
+    },
+    {
+      "task_id": "ECLOCK-RELEASE-BRUXA",
+      "task_kind": "impl",
+      "title": "Instalar a bruxa e a festa surpresa",
+      "description": "Instalar bin/eclock em ~/.local/bin com backup e ligar a festa surpresa na configuração local. Sem commit ou push.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Binário idêntico ao compilado, backups conferidos e execução limpa."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-23T01:06:42Z",
+      "verification": {
+        "checks": [
+          "AC1:note:cmp idêntico; backup eclock-a1d7e079.8Qj8T7 e da configuração; binário instalado executado em PTY, saída 0."
+        ]
+      },
+      "completed_at": "2026-12-23T01:07:56Z"
+    },
+    {
+      "task_id": "ECLOCK-PUBLICAR-BRUXA",
+      "task_kind": "impl",
+      "title": "Publicar foguete no chão, Saci, rostos, bruxa e festa",
+      "description": "Commit, teste em clone limpo, revisões e push na main, autorizados pelo usuário.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Clone limpo com testes passando e remoto igual ao local."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-23T01:07:29Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Clone limpo com 48 testes em C e 25 em Python; push de 32587c3 conferido no remoto."
+        ]
+      },
+      "completed_at": "2026-12-23T01:07:59Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 69,
+      "done": 78,
       "todo": 1
     },
     "by_kind": {
-      "impl": 64,
+      "impl": 73,
       "qa": 3,
       "spec": 3
     }
