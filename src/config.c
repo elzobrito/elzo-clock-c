@@ -125,7 +125,7 @@ static const char *DEFAULT_CONFIG_CONTENT =
     "# weather = true      # false: usa a rede só para achar a cidade\n"
     "# animations = true   # false: nuvens paradas, sem chuva nem estrelas piscando\n"
     "# visitors = true     # false: sem passaros, foguetes e outras visitas\n"
-    "# birthdays = [\"31/12 Nome\"]   # bolo no dia do aniversario\n"
+    "# birthdays = [\"31/12 Nome\"]   # bolo no dia; \"31/12 Nome!\" faz festa surpresa\n"
     "# rest_after = 10     # minutos sem teclas ate o descanso de tela (tecla f)\n\n"
     "[security]\n"
     "allow_shell_command = true\n"
@@ -286,6 +286,9 @@ int config_load(Config *cfg, const char *custom_path) {
                 b.day >= 1 && b.day <= 31 && b.month >= 1 && b.month <= 12) {
                 const char *name = d.u.s + used;
                 safe_strncpy(b.name, name + strspn(name, " "), sizeof(b.name));
+                size_t len = strlen(b.name);
+                b.surprise = len && b.name[len - 1] == '!';
+                if (b.surprise) b.name[len - 1] = '\0';
                 cfg->sky.birthdays[cfg->sky.birthday_count++] = b;
             }
             free(d.u.s);

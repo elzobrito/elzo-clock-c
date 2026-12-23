@@ -21,6 +21,7 @@ typedef enum {
     CHEESE_BREAD, CLOTHESLINE, MONDAY, BUG, DUCK, DEPLOY, KEYBOARD,
     MUNDIAL, PAMONHA, FOOTBALL, SHOPPING, VACUUM, SIGNAL, JOGGER, ICE_CREAM, MOSQUITO,
     SOFA, QUEUE, CHAPOLIN, WEDNESDAY, BIRTHDAY,
+    SURPRISE, RESCUE,
     VISITOR_KINDS, NOBODY = -1
 } VisitorKind;
 
@@ -33,7 +34,7 @@ typedef struct {
 typedef struct {
     int hour, weekday, month, day;   /* as in struct tm */
     int year;                        /* full, such as 2027 */
-    bool birthday;
+    bool birthday, surprise;
     bool night, dusk, full_moon;
     int rain;
     bool stuck;                      /* an ESAA task open for hours */

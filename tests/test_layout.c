@@ -448,7 +448,7 @@ void test_visitor_sides(void) {
     Visitors *v = visitors_new();
     for (int k = 0; k < VISITOR_KINDS; k++) {
         /* On both sides at once, in the middle or always the same way. */
-        if (k == FIREFLIES || k == FIREWORKS || k == CANDLES || k == VALENTINES || k == WEDNESDAY || k == BIRTHDAY ||
+        if (k == FIREFLIES || k == FIREWORKS || k == CANDLES || k == VALENTINES || k == WEDNESDAY || k == BIRTHDAY || k == SURPRISE ||
             k == BANNER || k == MUNDIAL || k == FOOTBALL) continue;
         int a = visit_column(v, (VisitorKind)k, 2500), b = visit_column(v, (VisitorKind)k, 2500);
         TEST_ASSERT(a >= 0 && b >= 0 && abs(a + b - 149) <= 3, "the next visit mirrors the last one");
@@ -493,7 +493,7 @@ void test_visitor_calendar(void) {
     TEST_ASSERT(day_kind(2027, 1, 1, 5, 0) == FIREWORKS, "fireworks at night");
     TEST_ASSERT(day_kind(2027, 5, 9, 0, 12) == MOTHERS && day_kind(2027, 5, 2, 0, 12) == NOBODY, "second Sunday of May");
     TEST_ASSERT(day_kind(2027, 8, 8, 0, 12) == FATHERS && day_kind(2027, 8, 15, 0, 12) == NOBODY, "second Sunday of August");
-    for (int k = FIREWORKS; k <= BIRTHDAY; k++) {
+    for (int k = FIREWORKS; k < VISITOR_KINDS; k++) {
         bool ever = false;
         for (int day = 0; day < 366 * 24 && !ever; day++) {
             time_t t = 1798772400 + day * 3600LL;    /* 2027 */
@@ -501,7 +501,7 @@ void test_visitor_calendar(void) {
             gmtime_r(&t, &now);
             Omens o = {.year = now.tm_year + 1900, .month = now.tm_mon, .day = now.tm_mday, .weekday = now.tm_wday,
                        .hour = now.tm_hour, .night = now.tm_hour < 5 || now.tm_hour > 18, .rain = day % 3 ? 0 : 50,
-                       .birthday = now.tm_mday == 7};
+                       .birthday = now.tm_mday == 7, .surprise = now.tm_mday == 7};
             ever = visitor_weight((VisitorKind)k, &o) > 0;
         }
         TEST_ASSERT(ever, "nobody is forgotten");
@@ -540,14 +540,14 @@ void test_punctual_visitors(void) {
 void test_narrow_visits(void) {
     /* Long names, odd letters and the smallest header that has room. */
     const long long start = 1800000000000LL;
-    Birthday list[] = {{1, 1, "Conceição d'Ávila Müller"}, {2, 2, "Zoë"}, {3, 3, ""}, {4, 4, "\xe2\x98\x83 \xc3"}};
+    Birthday list[] = {{1, 1, "Conceição d'Ávila Müller", true}, {2, 2, "Zoë", false}, {3, 3, "", true}, {4, 4, "\xe2\x98\x83 \xc3", true}};
     struct tm now = {.tm_hour = 12, .tm_mday = 9};
     Digits d = {.x = 12, .step = 7, .top = 25, .scale = 1};
     Visitors *v = visitors_new();
     visitors_birthdays(v, list, 4);
     for (int k = FIREWORKS; k < VISITOR_KINDS; k++)
         /* Every proverb, and a few of everything else. */
-        for (unsigned seed = 0; seed < 25; seed += k == CHAPOLIN ? 1 : k == BIRTHDAY ? 5 : 13) {
+        for (unsigned seed = 0; seed < 25; seed += k == CHAPOLIN ? 1 : k == BIRTHDAY || k == SURPRISE ? 5 : 13) {
             visitors_start(v, (VisitorKind)k, start, seed);
             int frames = 0;
             for (long long t = 0; visitors_current(v) == k && frames < 600; t += 200, frames++) {

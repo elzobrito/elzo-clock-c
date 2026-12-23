@@ -132,9 +132,30 @@ static Art TOUCAN_DOWN = {
     "....SS.rr.........", NULL
 };
 static Art SACI_ART = {
-    "...rrr...", "..rrrrr..", "..dkdk..b", "..dwwbbbb", ".ddddddd.", ".d.ddd.d.",
-    "...rrr...", "....d....", "....d....", "....dd...", NULL
+    "....rrr....", "...rrrrr...", "..rrrrrrr..", "..bbbbbbb..", "..bwkbwkb..", "..bbbbbbb.d", "...bdddbyyd",
+    "....bbb....", "..bbbbbbb..", ".bbbbbbbbb.", ".b.rrrrr.b.", "...rrrrr...", "....bb.....", "....bb.....",
+    "....bb.....", "....bbb....", NULL
 };
+/* His only leg stretched out and his eyes going around. */
+static Art SACI_DIZZY = {
+    "...rrrr.....", "..rrrrrr....", "..rrrrrrr...", "..bbbbbbb...", "..bkwbkwb...", "..bbbbbbb...", "...bbkbb....",
+    "....bbb.....", "..bbbbbbb...", ".bbbbbbbbb..", ".b.rrrrr.b..", ".b.rrrrbbbbb", NULL
+};
+/* A blonde alligator, just like in the lullaby. */
+static Art CUCA_A = {
+    "...yyyyyy.......", "..yyyyyyyy......", ".yyyyyyyyy......", ".yyyeewkee......", ".yyyeeeeeeeee.E.",
+    ".yyyeeeeeeeeeee.", ".yyyeewewewewe..", ".yyyyeeeeeeeee..", ".yyymmmm........", "..ymmmmmm.......",
+    "..mmmmmmee......", "..mmmmmm.eee....", "..mmmmmm........", ".mmmmmmmm.......", "emmmmmmmmm......",
+    "eemmmmmmmm......", ".eee..eee.......", "..EE...EE.......", NULL
+};
+static Art CUCA_B = {
+    "...yyyyyy.......", "..yyyyyyyy......", ".yyyyyyyyy......", ".yyyeewkee......", ".yyyeeeeeeeee.E.",
+    ".yyyeeeeeeeeeee.", ".yyyeewewewewe..", ".yyyyeeeeeeeee..", ".yyymmmm........", "..ymmmmmm.......",
+    "..mmmmmmee......", "..mmmmmm.eee....", "..mmmmmm........", ".mmmmmmmm.......", "emmmmmmmmm......",
+    "eemmmmmmmm......", ".ee.eeee........", "....EEEE........", NULL
+};
+static Art TINY_BIRD_A = {"y....", "yyyko", ".yyy.", NULL};
+static Art TINY_BIRD_B = {".yyko", "yyyy.", "..y..", NULL};
 static Art MOTORBIKE = {
     "......rrr.......", "yyyy..rcc.......", "yyyy..rrr.......", "yyyynnnnsss.....",
     "yyyynnnn...K....", "rrrrnnnnrrrrK...", "..rrrrrrrrrrr...", ".KKK.ggggg.KKK..",
@@ -156,6 +177,27 @@ static Art WITCH_ART = {
     ".....m...........", ".....mm..........", "....mmmm.........", "..mmmmmmmm.......",
     "...ooeke.........", "..ooeeeee........", "..mmmmm..........", ".mmmmmmmee.......",
     "yy.mmmmmm........", "yyybbbbbbbbbbbbbb", "yy...kk..........", NULL
+};
+static Art WITCH_DOWN = {
+    "..e............", ".eke..mm.......", "oeeemmmmmmmm.k.", "oommmmmmmmmmkk.", NULL
+};
+static Art WITCH_HAT = {"..m..", "..mm.", ".mmm.", "mmmmm", NULL};
+static Art BROKEN_BROOM = {".....b.", "yyy.b..", "yyybb..", "yy...bb", NULL};
+static Art STRETCHER = {"wwwwwwwwwwwwwww", "ggggggggggggggg", "...g.......g...", "..g.g.....g.g..", "..kk......kk...", NULL};
+static Art NURSE_A = {
+    "..wwww.", "..wrww.", "..dsks.", "..ssss.", ".wwwww.", ".wwwwss", ".wwrww.", "..www..", "..ccc..", ".cc.cc.",
+    "k....kk", NULL
+};
+static Art NURSE_B = {
+    "..wwww.", "..wrww.", "..dsks.", "..ssss.", ".wwwww.", ".wwwwss", ".wwrww.", "..www..", "..ccc..", "...cc..",
+    "...kk..", NULL
+};
+static Art AMBULANCE = {
+    "wwwwwwwwwwwwwwwwwwwww.........", "wwwwwwwwwwwwwwwwwwwwwww.......", "wccccccwwwwrrwwwwwwwcccw......",
+    "wccccccwwwwrrwwwwwwwccccw.....", "wccccccwwrrrrrrwwwwwcddccw....", "wwwwwwwwwrrrrrrwwwwwwsswwwwww.",
+    "wwwwwwwwwwwrrwwwwwwwwwwwwwwwww", "wwwwwwwwwwwrrwwwwwwwwwwwwwwwwy", "rrrrrrrrrrrrrrrrrrrrrrrrrrrrrr",
+    "wwwwwwwwwwwwwwwwwwwwwwwwwwwwww", "gwwwKKKwwwwwwwwwwwwwKKKwwwwwgg", "...KkkkK...........KkkkK......",
+    "...KkgkK...........KkgkK......", "....KKK.............KKK.......", NULL
 };
 static Art SLEIGH = {
     ".......rrr.....", "......rrrrw....", "..bb..sksk.....", ".bbbb.wwww.....",
@@ -472,22 +514,161 @@ static bool toucan(Canvas *c, long long t) {
     return x < c->w;
 }
 
-static bool saci(Canvas *c, long long t) {
-    int x = at(t, 13) - 16, y = footing(c, x, 13);
-    int up = y + 1 + abs(wave(t, 900, 1));
-    stamp(c, SACI_ART, x + 2, up);
-    for (int j = 0; j < 12; j++) {
-        int half = 2 + j * 6 / 11, sway = wave(t + j * 70, 800, 1);
+static void whirlwind(Canvas *c, int x, int y, double force, long long t) {
+    for (int j = 0; j < 17; j++) {
+        int half = (int)((2 + j * 7 / 16) * (0.6 + force * 0.4)), sway = wave(t + j * 70, 800, 1);
         for (int i = -half; i <= half; i++) {
             int phase = (int)((i + j * 3 + t / 45) % 7 + 7) % 7;
-            if (phase < 3) dot(c, x + 6 + i + sway, y + j, phase ? 'w' : 'B', 55);
+            if (phase < 3) dot(c, x + i + sway, y + j, phase ? 'w' : 'B', (int)(55 * force));
         }
     }
     for (int i = 0; i < 5; i++) {
         unsigned leaf = noise((unsigned)i + 40u);
-        dot(c, x + 6 + wave(t + leaf % 900, 900, 11), y + 2 + i * 3, i & 1 ? 'e' : 'B', 100);
+        dot(c, x + wave(t + leaf % 900, 900, 11), y + 2 + i * 3, i & 1 ? 'e' : 'B', (int)(100 * force));
     }
-    return x < c->w + 6;
+}
+
+/* They go around the head, behind it half of the time. */
+static void dizzy_birds(Canvas *c, int x, int y, long long t, bool behind) {
+    for (int i = 0; i < 3; i++) {
+        long long own = t + i * 600;
+        long long turn = own % 1800;
+        if ((turn >= 900) != behind) continue;
+        double angle = (double)turn * 6.2831853 / 1800;
+        turned(c, frame(own, 130, 2) ? TINY_BIRD_A : TINY_BIRD_B, x - 2 + (int)lround(8 * cos(angle)),
+               y - (int)lround(1.6 * sin(angle)), !behind, 0);
+    }
+}
+
+/* Lights, and once she is in, her face at the window and what is left of the broom. */
+static void ambulance(Canvas *c, int x, int y, bool aboard, long long t) {
+    if (aboard) box(c, x + 2, y + 15, 13, 1, 'b', 100), box(c, x + 1, y + 14, 3, 3, 'y', 100);
+    stamp(c, AMBULANCE, x, y);
+    bool red = frame(t, 180, 2);
+    box(c, x + 16, y + 14, 2, 2, red ? '!' : 'r', 100);
+    box(c, x + 18, y + 14, 2, 2, red ? 'n' : 'c', 100);
+    if (!aboard) return;
+    box(c, x + 2, y + 9, 4, 2, 'e', 100);
+    box(c, x + 2, y + 11, 4, 1, 'm', 100);
+    dot(c, x + 4, y + 10, 'k', 100);
+    dot(c, x + 6, y + 9 + frame(t, 250, 2), 'e', 100);
+}
+
+/* The other witch falls off her broom, and help is on the way. */
+static bool rescue(Canvas *c, long long t) {
+    const int x = ground(c) ? c->w * 42 / 100 : larger(12, smaller(c->scene->side / 2, 34)), rear = x + 30;
+    /* Nobody would see the fall behind the digits. */
+    const int under = c->digits->top - 10 * c->digits->scale - 13;
+    const int floor = footing(c, x, 15), high = larger(floor, under > floor + 6 ? under : altitude(c, 11));
+    const long long hit = (x + 17) * 1000LL / 20, land = hit + 1200, call = land + 2600;
+    const long long park = call + (rear + 34) * 1000LL / 32, out = park + 1100, reach = out + 3400;
+    const long long lift = reach + 900, ready = lift + 1300, back = ready + 3400, shut = back + 1700;
+
+    if (t < land) {
+        int wx = smaller(at(t, 20) - 17, x);
+        double f = between(t, hit, land);
+        for (int i = 0; i < 9 && t > hit - 1500; i++)
+            dot(c, wx - i * 2, slide(high, floor, f * f) + 2 + i + (int)(noise((unsigned)i + (unsigned)(t / 150)) % 3), i & 1 ? 'K' : 'g', 95 - i * 9);
+        if (t < hit) stamp(c, WITCH_ART, wx, high + wave(t, t > hit - 1500 ? 300 : 2300, 1));
+        else turned(c, WITCH_ART, wx, slide(high, floor, f * f), false, frame(t - hit, 200, 4));
+        if (t > hit - 1300) bubble(c, t < hit ? "IH, FALHOU!" : "AAAAAAH!", wx + 20, high);
+        return true;
+    }
+
+    int ax = t < park ? at(larger(0, (int)(t - call)), 32) - 34 : t < shut ? rear : rear + at(t - shut, 24);
+    int ay = footing(c, ax, 30);
+    bool driving = t > call && (t < park || t > shut);
+    if (t < park) ambulance(c, ax, ay + (driving && frame(t, 150, 2)), false, t);
+
+    if (t < ready) {
+        if (t < lift) stamp(c, WITCH_HAT, x + 16, floor);
+        if (t < lift) stamp(c, BROKEN_BROOM, x + 22, floor);
+        if (t < lift) stamp(c, WITCH_DOWN, x, floor);
+        for (int i = 0; i < 3 && t < lift; i++) {
+            double turn = (double)((t + i * 500) % 1500) * 6.2831853 / 1500;
+            dot(c, x + 2 + (int)lround(4 * cos(turn)), floor + 6 + (int)lround(sin(turn)), '*', 100);
+        }
+        if (t < land + 500)
+            for (int i = 0; i < 10; i++) dot(c, x + 7 + (i & 1 ? 1 : -1) * (5 + i + (int)(t - land) / 90), floor + i % 3, 'g', 80);
+        if (t < call) bubble(c, t < land + 700 ? "PLOFT!" : "AI, MINHAS COSTAS!", x + 18, ground(c) ? floor + 5 : floor);
+    }
+
+    if (t > park + 300 && t < shut - 400) {
+        /* The back door is open, with a ramp of light. */
+        box(c, rear - 2, ay + 4, 2, 9, 'g', 100);
+        box(c, rear - 2, ay + 4, 1, 9, 'w', 100);
+    }
+    if (t > out && t < back + 900) {
+        double go = t < ready ? 1 - between(t, out + 900, reach) : between(t, ready, back);
+        int sx = slide(x, rear + 3, go), nx = sx - 8;
+        int up = smaller(4, larger(0, sx - (rear - 12)) / 3), sy = footing(c, sx, 15) + up;
+        bool walking = (t > out + 900 && t < reach) || t > ready;
+        if (t > back) nx += at(t - back, 14);
+        stamp(c, STRETCHER, sx, sy);
+        if (t > lift) {
+            double f = between(t, lift, lift + 800);
+            int wy = slide(floor, sy + 5, f) + (int)lround(4 * f * (1 - f) * 4);
+            stamp(c, WITCH_DOWN, sx, wy);
+            stamp(c, WITCH_HAT, sx + 5, wy + 1);
+        }
+        int hop = t < out + 500 ? slide(4, 0, between(t, out, out + 500)) : t > back ? 4 : 0;
+        turned(c, walking && frame(t, 220, 2) ? NURSE_B : NURSE_A, nx, footing(c, nx, 7) + hop, t < reach, 0);
+        if (t > reach && t < ready) {
+            const char *words = t < lift ? "CALMA, DONA BRUXA" : "1, 2, 3 E JÁ!";
+            if (nx > bubble_width(words) + 3) say(c, words, nx, floor);
+            else bubble(c, words, rear + 32, floor);
+        }
+    }
+    if (t >= park) ambulance(c, ax, ay + (driving && frame(t, 150, 2)), t > back + 900, t);
+    if (driving && t < park) bubble(c, "UÓ UÓ UÓ", ax + 32, ay);
+    if (t > shut) say(c, "HOJE NÃO VOA MAIS!", ax, ay);
+    return ax - 125 < c->w;
+}
+
+/* He spins too much for his own good, and the Cuca takes him home. */
+static bool saci(Canvas *c, long long t) {
+    int stop = ground(c) ? c->w * 35 / 100 : larger(20, smaller(c->scene->side * 3 / 4, 50));
+    const long long still = (stop + 16) * 1000LL / 17, faint = still + 3600, help = faint + 3000;
+    const long long there = help + (stop + 1) * 1000LL / 17, up = there + 2600;
+    int walked = t > up ? at(t - up, 10) : 0;
+    int x = t < still ? at(t, 17) - 16 : stop + walked, y = footing(c, x, 11);
+
+    if (t < still) {
+        turned(c, SACI_ART, x, y + 1 + abs(wave(t, 900, 1)), frame(t, 170, 2), 0);
+        whirlwind(c, x + 5, y, 1, t);
+    } else if (t < faint) {
+        /* The wind dies down and there he is. */
+        double wind = 1 - between(t, still, still + 1300);
+        int sway = wind > 0 ? 0 : wave(t - still - 1300, 1000, 3);
+        stamp(c, SACI_ART, x + sway, y);
+        if (wind > 0) whirlwind(c, x + 5, y, wind, t);
+        else bubble(c, "TÔ TONTO...", x + 16, y);
+    } else if (t < faint + 1100) {
+        /* Flat on his back. */
+        turned(c, SACI_ART, x - 3, y, false, 1);
+        for (int i = 0; i < 8; i++) {
+            int far = (int)((t - faint) / 90);
+            dot(c, x + 5 + (i & 1 ? 1 : -1) * (6 + far * (i + 3) / 9), y + i % 3, 'g', 90 - far * 7);
+        }
+        bubble(c, "PLOFT!", x + 18, y);
+    } else if (t < up) {
+        dizzy_birds(c, x + 5, y + 13, t, true);
+        stamp(c, SACI_DIZZY, x, y);
+        dizzy_birds(c, x + 5, y + 13, t, false);
+    }
+
+    if (t > help) {
+        int cuca = t < there ? at(t - help, 17) - 16 : x - 15, cy = footing(c, cuca, 13);
+        bool stepping = (t < there || t > up) && frame(t, 230, 2);
+        stamp(c, stepping ? CUCA_B : CUCA_A, cuca, cy);
+        if (t > there && t < up) bubble(c, "DE NOVO, SACI?", x + 16, y);
+        if (t > up) {
+            /* Hopping along on her arm. */
+            stamp(c, SACI_ART, x, y + frame(t, 230, 2) * 2);
+            if (t < up + 4500) bubble(c, "VALEU, CUCA!", x + 15, y);
+        }
+    }
+    return x - 16 < c->w;
 }
 
 static bool caramelo(Canvas *c, long long t) {
@@ -608,9 +789,17 @@ static void plume(Canvas *c, int x, int y, int length, int ground, long long t) 
 }
 
 /* A launch, and the booster coming home on the other side. */
+/* On the open field when it is in sight, otherwise among the trees. */
+static int launch_ground(Canvas *c, int x, int w) {
+    int low = ground(c) / 3;
+    if (!low) return footing(c, x, w);
+    box(c, x - 1, low - 1, w + 2, 1, 'g', 100);   /* concrete */
+    return low;
+}
+
 static bool rocket(Canvas *c, long long t) {
     int side = c->scene->side, pad = larger(8, side * 2 / 5);
-    int base = footing(c, pad - 5, 11), landing = c->w - 1 - pad;
+    int base = launch_ground(c, pad - 5, 11), landing = c->w - 1 - pad;
     int height = art_height(FALCON_TOP) + art_height(FALCON_BOOSTER);
     const long long ignition = 3000, liftoff = 4000, gone = 9000, home = 15000;
     double up = t <= liftoff ? 0 : (double)(t - liftoff) / (double)(gone - liftoff);
@@ -643,7 +832,7 @@ static bool rocket(Canvas *c, long long t) {
     }
 
     if (t > gone + 1500) {
-        int ground = footing(c, landing - 6, 13);
+        int ground = launch_ground(c, landing - 7, 15);
         double f = (double)(t - gone - 1500) / (double)(home - gone - 1500);
         double left = f >= 1 ? 0 : (1 - f) * (1 - f);
         int by = ground + 3 + (int)(left * (c->h + 8));
@@ -714,6 +903,7 @@ static bool perform(Canvas *c, VisitorKind kind, long long t) {
         case CARAMELO: return caramelo(c, t);
         case JUNINA: return junina(c, t);
         case WITCH: return witch(c, t);
+        case RESCUE: return rescue(c, t);
         case SANTA: return santa(c, t);
         case ALIEN: return alien(c, t);
         case DRAGON: return dragon(c, t);
@@ -836,6 +1026,8 @@ int visitor_weight(VisitorKind kind, const Omens *o) {
         case CHAPOLIN: return 80;
         case WEDNESDAY: return o->weekday == 3 && o->hour == 16 ? 300 : 0;
         case BIRTHDAY: return o->birthday && o->hour >= 6 ? 900 : 0;
+        case SURPRISE: return o->surprise && o->hour >= 6 ? 900 : 0;
+        case RESCUE: return 45;
         /* The cow comes back on her own, and rockets follow finished tasks. */
         case RETURN: case ROCKET: case NOBODY: case VISITOR_KINDS: break;
         default: return its_day(kind, o) ? 500 : 0;
@@ -884,6 +1076,15 @@ void visitors_birthdays(Visitors *v, const Birthday *list, int count) {
     if (!v) return;
     v->birthday_count = smaller(count, ECLOCK_MAX_BIRTHDAYS);
     memcpy(v->birthdays, list, (size_t)v->birthday_count * sizeof(*list));
+}
+
+static const Birthday *surprise(const Visitors *v, const struct tm *now) {
+    /* Without a date, whoever has a party some day. */
+    for (int i = 0; i < v->birthday_count; i++) {
+        const Birthday *b = &v->birthdays[(v->seed / 3 + (unsigned)i) % (unsigned)v->birthday_count];
+        if (b->surprise && (!now || (b->day == now->tm_mday && b->month == now->tm_mon + 1))) return b;
+    }
+    return NULL;
 }
 
 static const Birthday *birthday(const Visitors *v, const struct tm *now) {
@@ -987,7 +1188,8 @@ static void invite(Visitors *v, const Scene *s, const struct tm *now, long long 
         int stars = star_share(s->sky);
         Omens o = {.hour = now->tm_hour, .weekday = now->tm_wday, .month = now->tm_mon,
                    .day = now->tm_mday, .year = now->tm_year + 1900,
-                   .birthday = birthday(v, now) != NULL, .night = stars >= 80,
+                   .birthday = birthday(v, now) != NULL, .surprise = surprise(v, now) != NULL,
+                   .night = stars >= 80,
                    /* The whole day fades to dusk, but only its end counts. */
                    .dusk = stars < 80 && (s->sky.from == DUSK || (s->sky.to == DUSK && s->sky.mix >= 50)),
                    .full_moon = !s->sun && s->sky.gray < 40 && fabs(s->weather.moon - 0.5) < 0.07,
@@ -1033,6 +1235,10 @@ void visitors_update(Visitors *v, Scene *s, const Digits *d, const struct tm *no
     bool dark = luminance(sky_color(s->sky, s->height / 3, s->height)) < 0.18;
     const Birthday *star = birthday(v, now);
     if (!star && v->birthday_count) star = &v->birthdays[v->seed / 3 % (unsigned)v->birthday_count];
+    if (v->kind == SURPRISE) {
+        star = surprise(v, now);
+        if (!star) star = surprise(v, NULL);
+    }
     Canvas c = {.px = v->pixels, .w = w, .h = h, .front = true, 
                 /* The launch pad has floodlights. */
                 .shade = v->kind == ROCKET ? 0 : star_share(s->sky) * 22 / 100,

@@ -78,16 +78,16 @@ static Art HORSE_B = {
     ".dbbbbbbbbbb....", "..bbbbbbbbbb....", "..bbb....bbb....", "...bb....bb.....", "...bb....bb.....",
     "....k.....k.....", NULL
 };
-static Art RIDER = {"..kkk.", ".kkkkk", "..ddk.", "..sss.", ".nnnn.", "ynnnnn", ".nnnn.", ".wwwww", "..www.", "...kk.", NULL};
+static Art RIDER = {"..kkk.", ".kkkkk", "..dkd.", "..sss.", ".nnnn.", "ynnnnn", ".nnnn.", ".wwwww", "..www.", "...kk.", NULL};
 static Art GENERAL = {
-    "..kkk..", ".kkkkk.", "..wsk..", "..wsss.", "..www..", ".nnnnn.", "s.nyn.s", "..nnn..", "..rrr..",
+    "..kkk..", ".kkkkk.", "..wsks.", "..wsss.", "..www..", ".nnnnn.", "s.nyn.s", "..nnn..", "..rrr..",
     "..r.r..", "..k.k..", NULL
 };
-static Art GENERAL_DOWN = {"....nnnn.....", "rrrrnynnwsk..", "krrrnnnnwsss.", NULL};
+static Art GENERAL_DOWN = {"....nnnn.....", "rrrrnynnwsks.", "krrrnnnnwsss.", NULL};
 static Art KID_UP = {
-    "s.ddd.s", "s.ssk.s", ".ssss.s", "..rrrr.", "..rrr..", "..nnn..", ".n...n.", "k.....k", NULL
+    "s.dddd.s", "s.dsks.s", ".sssss.s", "..rrrrr.", "..rrr..", "..nnn..", ".n...n.", "k.....k", NULL
 };
-static Art KID_TUCK = {".ddd...", ".ssk...", ".sss...", "srrrs..", ".rrnnn.", "..nnkk.", NULL};
+static Art KID_TUCK = {".dddd..", ".dsks..", ".ssss..", "srrrs..", ".rrnnn.", "..nnkk.", NULL};
 static Art TRAMPOLINE_ART = {"nkkkkkkkkkkkkkkkn", "n...............n", "n...............n", NULL};
 static Art CANDLE = {"wwww", "wwgw", "wwww", "wwgw", "wwww", NULL};
 static Art GINGA_A = {
@@ -128,11 +128,11 @@ static Art HEN_B = {
     "....oo......", "....ooo.....", NULL
 };
 static Art DAD_A = {
-    "...yyy..", "...ssk..", "..serres", "...eee..", "...ddds.", "..dssks.", "..sssss.", "..nnnn..", ".snnnns.",
+    "...yyyy.", "...ysks.", "..serres", "...eee..", "...ddds.", "..dssks.", "..sssss.", "..nnnn..", ".snnnns.",
     "..nnnn..", "..KKKK..", ".KK..KK.", "KK....K.", "k.....kk", NULL
 };
 static Art DAD_B = {
-    "...yyy..", "...ssk..", "..seees.", "...eee..", "...ddds.", "..dssks.", "..sssss.", "..nnnn..", "..nsns..",
+    "...yyyy.", "...ysks.", "..seees.", "...eee..", "...ddds.", "..dssks.", "..sssss.", "..nnnn..", "..nsns..",
     "..nnnn..", "..KKKK..", "..KKKK..", "...KK...", "...kkk..", NULL
 };
 static Art JESTER = {

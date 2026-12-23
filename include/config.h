@@ -43,6 +43,7 @@ typedef struct {
 typedef struct {
     int day, month;
     char name[40];
+    bool surprise;        /* the name came with a ! */
 } Birthday;
 
 /* Place used for sunrise and sunset. Empty means 06:00 and 18:00,

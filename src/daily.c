@@ -1,6 +1,7 @@
 #include "stage.h"
 
 #include <stdio.h>
+#include <math.h>
 #include <stdlib.h>
 
 #define COUNT(a) ((int)(sizeof(a) / sizeof((a)[0])))
@@ -20,37 +21,37 @@ static Art GAS_TRUCK_ART = {
     "..KgK........KgK....KgK....", "..KKK........KKK....KKK....", NULL
 };
 static Art CYCLIST_A = {
-    ".........rrr...", ".........ssk...", ".yyyyy..rrr....", ".yyyyy.rrrss...", ".yyyyyrrr...ss.",
+    ".........rrrr..", ".........rsks..", ".yyyyy..rrr....", ".yyyyy.rrrss...", ".yyyyyrrr...ss.",
     ".yyyyy.nnn..K..", "......nn.nnKK..", "..KKK..n..KKKK.", ".K..gKKnKKg..K.", "K...K..k.K...K.",
     ".K..K....K..K..", "..KK......KK...", NULL
 };
 static Art CYCLIST_B = {
-    ".........rrr...", ".........ssk...", ".yyyyy..rrr....", ".yyyyy.rrrss...", ".yyyyyrrr...ss.",
+    ".........rrrr..", ".........rsks..", ".yyyyy..rrr....", ".yyyyy.rrrss...", ".yyyyyrrr...ss.",
     ".yyyyy.nn...K..", "......nnn..KK..", "..KKK..nn.KKKK.", ".K..gKKKnKg..K.", "K...K...kK...K.",
     ".K..K....K..K..", "..KK......KK...", NULL
 };
 static Art MAN_A = {
-    "..ddd..", "..ssk..", "..sss..", ".rrrrr.", "s.rrr.s", "..rrr..", "..nnn..", ".nn.nn.", "nn...n.",
+    "..dddd.", "..dsks.", "..ssss.", ".rrrrr.", "s.rrr.s", "..rrr..", "..nnn..", ".nn.nn.", "nn...n.",
     "k....kk", NULL
 };
 static Art MAN_B = {
-    "..ddd..", "..ssk..", "..sss..", "..rrr..", ".srrrs.", "..rrr..", "..nnn..", "..nnn..", "...nn..",
+    "..dddd.", "..dsks.", "..ssss.", "..rrr..", ".srrrs.", "..rrr..", "..nnn..", "..nnn..", "...nn..",
     "...kk..", NULL
 };
 static Art MAN_UP = {
-    "s.ddd.s", "s.ssk.s", ".ssss.r", "..rrrr.", "..rrr..", "..rrr..", "..nnn..", "..n.n..", "..n.n..",
+    "s.dddd.s", "s.dsks.s", ".sssss.r", "..rrrrr.", "..rrr..", "..rrr..", "..nnn..", "..n.n..", "..n.n..",
     "..kkkk.", NULL
 };
 static Art DRILLER = {
-    "..yyy.......", ".yyyyy......", "..sskk......", "..sss..KKK..", ".ooooosKKKgg", ".ooooossK...",
+    "..yyy.......", ".yyyyy......", "..dskks.....", "..sss..KKK..", ".ooooosKKKgg", ".ooooossK...",
     ".ooooo..K...", "..nnn.......", "..n.n.......", "..n.n.......", "..kkkk......", NULL
 };
 static Art GRANNY_A = {
-    "..ggg....", ".ggggg...", "..gsk..s.", "..sss.s..", ".mmmmm...", "smmmmm...", ".mmmmm...", ".mwmwm...",
+    "..ggg....", ".ggggg...", "..gsks.s.", "..sss.s..", ".mmmmm...", "smmmmm...", ".mmmmm...", ".mwmwm...",
     "mmmmmmm..", "..s.s....", "..r.r....", NULL
 };
 static Art GRANNY_B = {
-    "..ggg....", ".ggggg...", "..gsk....", "..sss....", ".mmmmmss.", "smmmmm...", ".mmmmm...", ".mwmwm...",
+    "..ggg....", ".ggggg...", "..gsks...", "..ssss...", ".mmmmmss.", "smmmmm...", ".mmmmm...", ".mwmwm...",
     "mmmmmmm..", "..s.s....", "..r.r....", NULL
 };
 static Art SLIPPER_ART = {"rr...", "nnnnn", NULL};
@@ -65,7 +66,7 @@ static Art GRILL = {
     "..K......K..", "..K......K..", NULL
 };
 static Art COOK = {
-    "..www...", "..www...", "..ssk...", "..sss...", ".wrrwr..", "swwwwwss", ".wrwwr..", ".wwwwr..", "..n.n...",
+    "..wwww..", "..wwww..", "..dsks..", "..ssss..", ".wrrwr..", "swwwwwss", ".wrwwr..", ".wwwwr..", "..n.n...",
     "..n.n...", "..kkkk..", NULL
 };
 static Art BREAD_A = {
@@ -112,7 +113,7 @@ static Art DEPLOY_TRUCK = {
     "..KKK..KKK.............KKK...KKK..", NULL
 };
 static Art PULLER = {
-    ".ddd.....", ".dssk....", "..sss....", ".eeee....", ".eeeesss.", ".eeeesss.", "..eee....", "..nnn....",
+    ".ddd.....", ".dsks....", "..sss....", ".eeee....", ".eeeesss.", ".eeeesss.", "..eee....", "..nnn....",
     ".nn.nn...", "nn...nn..", "kk....kk.", NULL
 };
 static Art PULLING_BOT = {
@@ -127,6 +128,16 @@ static Art CAKE = {
     "..wwwwwwwwwwwwwwwwww..", ".wwpwwpwwpwwpwwpwwpww.", ".bbwbbbwbbbwbbbwbbbwb.", ".bbbbbbbbbbbbbbbbbbbb.",
     ".rbbrbbrbbrbbrbbrbbrb.", "gggggggggggggggggggggg", NULL
 };
+static Art PARTY_GIRL_A = {
+    "..dddd..", ".ddsks..", ".ddsss..", ".dpppp..", ".spppps.", "..ppp...", ".ppppp..", ".pwpwp..", "..s.s...", ".kk.kk..", NULL
+};
+static Art PARTY_GIRL_B = {
+    "..dddd..", ".ddsks..", ".ddsss..", ".dpppp..", ".spppps.", "..ppp...", ".ppppp..", ".pwpwp..", "...s....", "...kk...", NULL
+};
+static Art PARTY_GIRL_UP = {
+    ".sdddds.", ".ddkskds", ".ddsrsd.", ".dppppd.", "..pppp..", "..ppp...", ".ppppp..", ".pwpwp..", "..s.s...", "..k.k...", NULL
+};
+static Art PARTY_HAT = {"..y..", "..m..", ".mym.", "mmmym", NULL};
 static Art PARTY_BALLOON = {".rrr.", "rrwrr", "rrrwr", "rrrrr", ".rrr.", "..r..", NULL};
 static Art TRAVELLER_A = {
     "...bbb.....", ".bbbbbbb...", "..dkkkk....", "..dsss.....", "..yryry....", ".syyryy....", ".srryrr....",
@@ -151,25 +162,25 @@ static Art PIG_B = {
 static Art CORN = {".yy..", "yyyy.", "yyyye", "eyyee", "eeee.", ".ee..", NULL};
 static Art BALL = {".ww.", "wkww", "wwkw", ".ww.", NULL};
 static Art SHOPPER_A = {
-    "..ddd...", "..ssk...", "..sss...", ".mmmmm..", "smmmmms.", "smmmmms.", "..nnn...", ".nn.nn..", "nn...n..",
+    "..dddd..", "..dsks..", "..ssss..", ".mmmmm..", "smmmmms.", "smmmmms.", "..nnn...", ".nn.nn..", "nn...n..",
     "k....kk.", NULL
 };
 static Art SHOPPER_B = {
-    "..ddd...", "..ssk...", "..sss...", ".mmmmm..", "smmmmms.", "smmmmms.", "..nnn...", "..nnn...", "...nn...",
+    "..dddd..", "..dsks..", "..ssss..", ".mmmmm..", "smmmmms.", "smmmmms.", "..nnn...", "..nnn...", "...nn...",
     "...kk...", NULL
 };
 static Art VACUUM_ART = {"..kkkkkkkkk..", ".kKKKKKKKKKk.", "kkkkkkkkkkeekk", ".g..KKKKK..g..", NULL};
 static Art PHONE_UP = {
-    "......kk", "..dddsnn", "..ssksnn", "..ssss..", ".rrrr...", "srrr....", "s.rrr...", "..nnn...", "..n.n...",
+    "......kk", ".ddddsnn", ".dsks.nn", "..ssss..", ".rrrr...", "srrr....", "s.rrr...", "..nnn...", "..n.n...",
     "..n.n...", "..kkkk..", NULL
 };
 static Art CONE = {"BBBB", ".BB.", ".BB.", NULL};
 static Art MOVER_A = {
-    "..nnn..", "..ssk..", "..sss..", "s.ooo.s", "sooooos", ".ooooo.", "..ooo..", "..KKK..", ".KK.KK.", "KK...K.",
+    "..nnnn.", "..dsks.", "..ssss.", "s.ooo.s", "sooooos", ".ooooo.", "..ooo..", "..KKK..", ".KK.KK.", "KK...K.",
     "k....kk", NULL
 };
 static Art MOVER_B = {
-    "..nnn..", "..ssk..", "..sss..", "s.ooo.s", "sooooos", ".ooooo.", "..ooo..", "..KKK..", "..KKK..", "...KK..",
+    "..nnnn.", "..dsks.", "..ssss.", "s.ooo.s", "sooooos", ".ooooo.", "..ooo..", "..KKK..", "..KKK..", "...KK..",
     "...kk..", NULL
 };
 static Art SOFA_ART = {
@@ -570,7 +581,7 @@ static bool signal_hunt(Canvas *c, long long t) {
 static bool jogger(Canvas *c, long long t) {
     int x = at(t, 10) - 8, y = footing(c, x, 7);
     dressed(c, frame(t, 200, 2) ? MAN_A : MAN_B, x, y + frame(t, 200, 2), "rynk");
-    box(c, x + 2, y + 8 + frame(t, 200, 2) + 1, 3, 1, 'r', 100);
+    box(c, x + 2, y + 8 + frame(t, 200, 2) + 1, 4, 1, 'r', 100);
     for (int i = 0; i < 3; i++) dot(c, x - 1 - i, y + 7 + (int)((t / 120 + i * 2) % 4), 'c', 100);
     /* Overtaken by someone in slippers. */
     long long own = t - 4500;
@@ -795,6 +806,107 @@ static bool birthday(Canvas *c, long long t) {
     return t < 27000;
 }
 
+/* Friends inside the presents, and someone who suspects nothing. */
+static void present(Canvas *c, int x, int y, int w, int h, const char *colors, double open) {
+    if (h <= 0) return;
+    box(c, x, y, w, h, colors[0], 100);
+    box(c, x + w / 2 - 1, y, 2, h, colors[1], 100);
+    int lid = y + h + (int)(open * 45);
+    if (open >= 1) return;
+    box(c, x - 1, lid, w + 2, 2, colors[0], 100);
+    box(c, x + w / 2 - 1, lid, 2, 2, colors[1], 100);
+    box(c, x + w / 2 - 3, lid + 2, 2, 2, colors[1], 100);
+    box(c, x + w / 2 + 1, lid + 2, 2, 2, colors[1], 100);
+}
+
+static bool surprise(Canvas *c, long long t) {
+    char words[80];
+    snprintf(words, sizeof(words), *c->name ? "VIVA %s!" : "PARABÉNS!", c->name);
+    bool beside = text_width(words) + 86 < c->w;
+    int x = larger(2, (c->w - 77 - (beside ? text_width(words) + 8 : 0)) / 2), stop = x + 25;
+    const long long there = (stop + 8) * 1000LL / 14 + 3500, boo = there + 2600, wish = boo + 9000;
+    const long long blow = wish + 3200, end = blow + 10000;
+    int y = slide(-20, ground(c), between(t, 0, 1200) - between(t, end - 1200, end));
+    double open = between(t, boo, boo + 500);
+    bool party = t > boo;
+
+    if (party)
+        for (int i = 0; i < 10; i++) {
+            long long own = t - boo - i * 500;
+            if (own < 0) continue;
+            int side = larger(14, c->scene->side), bx = 1 + (int)(noise((unsigned)i + 30u) % (unsigned)(side - 6));
+            if (i & 1) bx = c->w - 6 - bx;
+            int by = at(own, 6) - 12;
+            bx += wave(own, 3100, 2);
+            for (int k = 1; k < 6; k++) dot(c, bx + 2 + wave(own + k * 160, 1300, 1), by - k, 'w', 80);
+            static const char *const colors[] = {"rr", "ry", "rn", "rm", "re", "ro"};
+            dressed(c, PARTY_BALLOON, bx, by, colors[i % 6]);
+        }
+
+    /* Whoever hides here cannot resist a peek. */
+    static const struct { int x; const char *box, *swap; } friends[] = {
+        {0, "ry", "re"}, {12, "ny", "BB"}, {54, "ew", "bb"}, {66, "or", "rndk"}
+    };
+    for (int i = 0; i < 4; i++) {
+        int fx = x + friends[i].x, high = 9, hop = party ? 2 + abs(wave(t + i * 170, 700, 3)) : 0;
+        bool animal = i == 1 || i == 2;
+        if (party) {
+            int fy = y + slide(-2, animal ? 3 : 1, open) + hop;
+            if (animal) stamp(c, i == 1 ? DOG_A : CAPYBARA_A, fx - 2, fy);
+            else dressed(c, MAN_UP, fx + 1, fy, friends[i].swap);
+            stamp(c, PARTY_HAT, fx + (animal ? 6 + (i == 1) : 2), fy + (animal ? 8 : 10));
+        }
+        present(c, fx, y, 10, high, friends[i].box, open);
+        if (!party && t > 1200 && (t / 1300 + i) % 3) {
+            box(c, fx + 1, y + high - 3, 8, 2, 'k', 100);
+            if ((t + i * 400) % 1700 > 160) {
+                int look = t > there - 2500 ? 0 : 1;
+                box(c, fx + 2, y + high - 3, 2, 2, 'w', 100);
+                box(c, fx + 6, y + high - 3, 2, 2, 'w', 100);
+                dot(c, fx + 3 - look, y + high - 3, 'k', 100);
+                dot(c, fx + 7 - look, y + high - 3, 'k', 100);
+            }
+        }
+    }
+
+    /* The cake was in the biggest one. */
+    int cake = x + 31;
+    if (party) {
+        stamp(c, CAKE, cake, y);
+        for (int i = 0; i < 4; i++) {
+            int cx = cake + 7 + i * 3;
+            box(c, cx, y + 10, 1, 3, "cyer"[i], 100);
+            if (t < blow) {
+                dot(c, cx, y + 13, 'o', 100);
+                dot(c, cx + (frame(t + i * 170, 260, 3) == 0), y + 14, '*', 100);
+            } else if (t < blow + 2500) steam(c, cx, y + 13, 4, t + i * 200);
+        }
+    }
+    if (open < 1) present(c, cake, y, 22, slide(15, 0, open), "mp", open);
+
+    int gx = t < 3500 ? -20 : smaller(at(t - 3500, 14) - 8, stop - 2);
+    if (t < there) {
+        stamp(c, frame(t, 220, 2) ? PARTY_GIRL_A : PARTY_GIRL_B, gx, larger(y, footing(c, gx, 8)));
+    } else {
+        bool cheer = party && (t < wish || t > blow + 600);
+        int hop = party && t < boo + 700 ? (int)(6 * sin((double)(t - boo) * 3.14159 / 700)) : cheer ? abs(wave(t, 600, 2)) : 0;
+        stamp(c, cheer ? PARTY_GIRL_UP : PARTY_GIRL_A, gx, y + hop);
+        if (party) stamp(c, PARTY_HAT, gx + 1, y + 10 + hop);
+        if (t > wish + 2600 && t < blow + 300)
+            for (int i = 0; i < 5; i++) dot(c, gx + 8 + i + frame(t, 90, 3), y + 8 + i, 'w', 80);
+    }
+    if (t > 1500 && t < 3600) bubble(c, "SHHH...", x + 80 < c->w - 40 ? x + 80 : x + 26, y + (x + 80 < c->w - 40 ? 0 : 1));
+    int tx = beside ? x + 82 : larger(0, (c->w - text_width(words) - 4) / 2), ty = beside ? ground(c) : ground(c) + 1;
+    if (t > there + 200 && t < boo) bubble(c, "CADÊ TODO MUNDO?", beside ? tx : larger(0, x + 4), ty);
+    if (party && t < boo + 3200) {
+        int sx = beside ? tx : larger(0, (c->w - text_width("SURPRESA!") - 4) / 2);
+        plate(c, "SURPRESA!", sx, ty + abs(wave(t, 400, 2)), frame(t, 300, 2) ? 'r' : 'm', 'w');
+    } else if (t > wish && t < blow) bubble(c, "FAÇA UM PEDIDO", tx, ty);
+    else if (party && t < end - 1200) plate(c, words, tx, ty + abs(wave(t, 1200, 1)), t > blow ? 'm' : 'w', t > blow ? 'w' : 'm');
+    if (party) confetti(c, t - boo, 0, c->w, 90);
+    return t < end;
+}
+
 bool perform_daily(Canvas *c, VisitorKind kind, long long t) {
     switch (kind) {
         case EGG_CAR: return egg_car(c, t);
@@ -827,6 +939,7 @@ bool perform_daily(Canvas *c, VisitorKind kind, long long t) {
         case CHAPOLIN: return chapolin(c, t);
         case WEDNESDAY: return wednesday(c, t);
         case BIRTHDAY: return birthday(c, t);
+        case SURPRISE: return surprise(c, t);
         default: return false;
     }
 }
