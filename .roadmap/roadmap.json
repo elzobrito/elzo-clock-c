@@ -7,11 +7,11 @@
     "run": {
       "run_id": "RUN-0001",
       "status": "success",
-      "last_event_seq": 534,
-      "projection_hash_sha256": "bfcdde85a9049a117ef9165bb3c3ec5e15dcd414558143311a861e75ad0410af",
+      "last_event_seq": 535,
+      "projection_hash_sha256": "7daaa4c10778919912999b808133dcc7437bc4b301ddab49d8b243e2d03097c9",
       "verify_status": "ok"
     },
-    "updated_at": "2026-12-23T13:22:54Z"
+    "updated_at": "2026-12-23T13:23:46Z"
   },
   "project": {
     "name": "esaa-core",
@@ -2816,7 +2816,7 @@
       "task_kind": "impl",
       "title": "Atualizar o README e publicar",
       "description": "Corrigir testes, instalação e atualização; citar visitas e descanso de tela. Commit e push pedidos pelo usuário.",
-      "status": "review",
+      "status": "done",
       "depends_on": [],
       "targets": [
         "README.md"
@@ -2842,13 +2842,13 @@
         "checks": [
           "AC1:note:Compilação, 48 testes em C, 25 em Python e comando de instalação executados em cópia limpa."
         ]
-      }
+      },
+      "completed_at": "2026-12-23T13:23:46Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 81,
-      "review": 1,
+      "done": 82,
       "todo": 2
     },
     "by_kind": {
