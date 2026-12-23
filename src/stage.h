@@ -49,6 +49,8 @@ double between(long long t, long long from, long long to);
 int slide(int a, int b, double f);
 unsigned noise(unsigned x);
 int altitude(const Canvas *c, int tall);
+/* Where the open ground starts: 0 unless the whole valley is in sight. */
+int ground(const Canvas *c);
 int footing(const Canvas *c, int x, int w);
 void dressed(Canvas *c, const char *const *art, int x, int y, const char *swap);
 int wing(const Canvas *c);

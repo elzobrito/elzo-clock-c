@@ -409,17 +409,16 @@ static ColorRgb over(const Scene *s, ColorRgb color, ColorRgb behind) {
 /* Whoever flies past the top line covers it, so words never mix. */
 static bool covered(const Scene *s, int row, int x, int width) {
     if (!s->visitors || row > 2) return false;
-    int y = 2 * (s->rows - row);
-    for (int i = x; i < x + width && i < s->columns; i++)
-        for (int half = 0; half < 2; half++)
-            if (s->visitors[(y + half) / s->zoom * s->cols + i / s->zoom].alpha >= 90) return true;
+    int y = 2 * (s->height - row);
+    for (int i = x; i < x + width && i < s->cols; i++)
+        if (s->visitors[y * s->cols + i].alpha >= 90 || s->visitors[(y + 1) * s->cols + i].alpha >= 90) return true;
     return false;
 }
 
 /* Text over the sky keeps whatever is behind each cell. */
 static void sky_label(const Scene *s, int row, int col, int width,
                       ColorRgb color, bool bold, const char *text) {
-    int y = 2 * (s->rows - row) + 1;
+    int y = 2 * (s->height - row) + 1;
     char run[256];
     size_t len = 0;
     int start = col, used;
@@ -460,8 +459,8 @@ static void sky_label(const Scene *s, int row, int col, int width,
 }
 
 static void sky_centered(const Scene *s, int row, ColorRgb color, const char *text) {
-    int width = smaller(s->columns, cells(text));
-    sky_label(s, row, (s->columns - width) / 2 + 1, width, color, true, text);
+    int width = smaller(s->cols, cells(text));
+    sky_label(s, row, (s->cols - width) / 2 + 1, width, color, true, text);
 }
 
 /* Write only the solid blocks, leaving the sky visible around them. */
@@ -510,10 +509,10 @@ static void draw_clock(App *app, Layout l, Sky sky, bool sun, Weather weather,
     int spare = l.sky - h - l.date;
     int gap = l.date && spare >= 2;
     int start = 1 + (spare - gap + 1) / 2;
-    Scene scene = scene_zoomed(sky, sun, weather, cols, l.sky, l.clock_width, t, l.zoom);
-    Digits digits = {.x = (cols - l.clock_width) / 2 / l.zoom, .top = 2 * (l.sky - start + 1) / l.zoom,
-                     .scale = (double)l.scale / l.zoom,
-                     .step = (double)(clock_digits_char_width(l.scale) + l.scale * ECLOCK_CHAR_SPACING) / l.zoom};
+    Scene scene = scene_for(sky, sun, weather, cols, l.sky, l.clock_width, t,
+                            app->resting && cols >= 100 ? smaller(16, (l.sky - 22) / 2) : 0);
+    Digits digits = {.x = (cols - l.clock_width) / 2, .top = 2 * (l.sky - start + 1), .scale = l.scale,
+                     .step = clock_digits_char_width(l.scale) + l.scale * ECLOCK_CHAR_SPACING};
     /* A reminder of the way back, soon out of sight. */
     bool hint = app->resting && weather.ms - app->rest_since < 4000 && l.sky >= 10;
     visitors_update(app->visitors, &scene, &digits, now, weather.ms, app->config.sky.visitors);
@@ -547,8 +546,8 @@ static void draw_clock(App *app, Layout l, Sky sky, bool sun, Weather weather,
         localtime_r(&fake, &shown);
     }
     if (hint) {
-        ColorRgb last = sky_color(sky, l.sky, l.sky);
-        sky_centered(&scene, l.sky, readable(t->date, &last, 1, light, 4), "qualquer tecla volta aos painéis");
+        ColorRgb last = scene_pixel(&scene, cols / 2, 0);
+        sky_centered(&scene, l.sky, readable(t->date, &last, 1, luminance(last) < 0.2, 4), "qualquer tecla volta aos painéis");
     }
 
     char time_str[16];
@@ -564,8 +563,8 @@ static void draw_clock(App *app, Layout l, Sky sky, bool sun, Weather weather,
             ColorRgb nearby[5];
             memcpy(nearby, behind, sizeof(behind));
             int extra = 0;
-            if (light && scene.disk && (scene.x + 7) * l.zoom > x - 1 &&
-                (scene.x - 6) * l.zoom < x - 1 + clock_digits_char_width(l.scale)) {
+            if (light && scene.disk && scene.x + 6 >= x - 1 &&
+                scene.x - 6 < x - 1 + clock_digits_char_width(l.scale)) {
                 nearby[count] = mix(scene.light, behind[0], scene.strength);
                 extra = 1;
             }

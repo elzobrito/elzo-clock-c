@@ -183,6 +183,8 @@ void text(Canvas *c, const char *s, int x, int y, char name) {
 }
 
 void plate(Canvas *c, const char *s, int x, int y, char back, char front) {
+    /* Beside whoever talks, not down in the valley. */
+    y = larger(y, ground(c));
     box(c, x, y, text_width(s) + 4, text_height(s), back, 100);
     text(c, s, x + 2, y + 1, front);
 }
@@ -190,6 +192,8 @@ void plate(Canvas *c, const char *s, int x, int y, char back, char front) {
 int bubble_width(const char *s) { return text_width(s) + 4; }
 
 void bubble(Canvas *c, const char *s, int x, int y) {
+    /* Beside whoever talks, not down in the valley. */
+    y = larger(y, ground(c));
     int w = bubble_width(s), h = text_height(s);
     box(c, x + 1, y, w - 2, h, 'w', 100);
     box(c, x, y + 1, w, h - 2, 'w', 100);
@@ -232,6 +236,8 @@ int altitude(const Canvas *c, int tall) {
 }
 
 /* Highest point of the closest ridge under a walker. */
+int ground(const Canvas *c) { return c->scene->base; }
+
 int footing(const Canvas *c, int x, int w) {
     int top = 0;
     for (int i = 1; i < w - 1; i++) {

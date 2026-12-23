@@ -230,8 +230,8 @@ static bool late_bus(Canvas *c, long long t) {
     int x = t < arrive ? at(t, 20) - 30 : t < leave ? stop : stop + at(t - leave, 26);
     int y = footing(c, x, 30);
     int sign = stop + 33;
-    box(c, sign, 0, 1, 9, 'K', 100);
-    box(c, sign - 1, 8, 4, 4, 'n', 100);
+    box(c, sign, ground(c), 1, 9, 'K', 100);
+    box(c, sign - 1, ground(c) + 8, 4, 4, 'n', 100);
     dressed(c, BUS_ART, x, y, "rn");
     /* Just about to touch the door. */
     long long own = t - arrive + 1500;
@@ -310,7 +310,7 @@ static bool parasol(Canvas *c, long long t) {
 
 static bool roach(Canvas *c, long long t) {
     int swoop = wave(t, 1900, 5) + wave(t, 700, 2);
-    int x = at(t, 18) - 9 + wave(t, 1300, 5), y = larger(9, 14 + swoop);
+    int x = at(t, 18) - 9 + wave(t, 1300, 5), y = larger(9, 14 + swoop) + ground(c) * 3 / 4;
     static const char *const clothes[] = {NULL, "remEnb", "rydk"};
     /* Nobody is brave once it flies. */
     for (int i = 0; i < 3; i++) {
@@ -365,7 +365,7 @@ static bool cheese_bread(Canvas *c, long long t) {
 static bool clothesline(Canvas *c, long long t) {
     /* Everything was almost dry. */
     double show = between(t, 0, 1000) - between(t, 15500, 16500);
-    int left = larger(6, c->w / 6), width = 62, base = slide(-14, 0, show);
+    int left = larger(6, c->w / 6), width = 62, base = slide(-14, ground(c), show);
     int man = t < 3000 ? -10 : at(t - 3000, 9) + left - 30;
     if (t > 1800) drizzle(c, t, 70);
     box(c, left, base, 1, 12, 'b', 100);
@@ -434,7 +434,7 @@ static bool deploy(Canvas *c, long long t) {
 
 static bool keyboard(Canvas *c, long long t) {
     double show = between(t, 0, 1200) - between(t, 20500, 21700);
-    int middle = larger(24, c->w / 4), y = slide(-14, 0, show);
+    int middle = larger(24, c->w / 4), y = slide(-14, ground(c), show);
     bool truce = t > 15000;
     int tug = truce ? 0 : wave(t, 2600, 5) + wave(t, 700, 1);
     int x = middle - 8 + tug;
@@ -765,7 +765,7 @@ static bool birthday(Canvas *c, long long t) {
     char words[80];
     snprintf(words, sizeof(words), *c->name ? "PARABÉNS, %s!" : "PARABÉNS!", c->name);
     if (text_width(words) + 34 > c->w) snprintf(words, sizeof(words), "PARABÉNS!");
-    int total = 26 + text_width(words) + 4, x = larger(2, (c->w - total) / 2), y = slide(-16, 0, show);
+    int total = 26 + text_width(words) + 4, x = larger(2, (c->w - total) / 2), y = slide(-16, ground(c), show);
     bool blown = t > 17000;
     for (int i = 0; i < 10; i++) {
         long long own = t - 800 - i * 1300;
@@ -789,8 +789,8 @@ static bool birthday(Canvas *c, long long t) {
             steam(c, cx, y + 13, 4, t + i * 200);
         }
     }
-    if (t > 1500 && t < 25500) plate(c, words, x + 26, abs(wave(t, 1200, 1)), blown ? 'm' : 'w', blown ? 'w' : 'm');
-    if (t > 13500 && t < 17000) bubble(c, "FAÇA UM PEDIDO", smaller(x, 6), y + 17);
+    if (t > 1500 && t < 25500) plate(c, words, x + 26, ground(c) + abs(wave(t, 1200, 1)), blown ? 'm' : 'w', blown ? 'w' : 'm');
+    if (t > 13500 && t < 17000) bubble(c, "FAÇA UM PEDIDO", smaller(x, 6), y + (ground(c) ? 6 : 17));
     if (blown) confetti(c, t - 17000, 0, c->w, 70);
     return t < 27000;
 }

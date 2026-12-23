@@ -272,7 +272,7 @@ static int lit_side(double phase, bool south) {
     Theme t = theme_named("travessia");
     Sky sky = sky_at(0, SUN_TIMES_DEFAULT);
     Weather w = {.moon = phase, .south = south};
-    Scene s = scene_for(sky, false, w, 238, 20, 110, &t);
+    Scene s = scene_for(sky, false, w, 238, 20, 110, &t, 0);
     int left = 0, right = 0;
     for (int dy = -5; dy <= 5; dy++)
         for (int dx = 1; dx <= 5; dx++) {
@@ -306,7 +306,7 @@ void test_clouds_and_meteors(void) {
     Scene before = {0};
     for (int i = 0; i < 40000; i++) {
         Weather w = {.cover = 100, .animate = true, .ms = 1798000000000LL + i * 1000LL};
-        Scene s = scene_for(sky, true, w, 238, 20, 110, &t);
+        Scene s = scene_for(sky, true, w, 238, 20, 110, &t, 0);
         for (int k = 0; k < ECLOCK_CLOUDS; k++) {
             const Cloud *a = &before.clouds[k], *b = &s.clouds[k];
             TEST_ASSERT(b->y >= 0 && b->y + b->h <= 40, "cloud inside the sky");
@@ -357,7 +357,7 @@ void test_frame_rate(void) {
 static Scene visit_scene(int cols, int height, long long ms) {
     Theme t = theme_named("travessia");
     Weather w = {.animate = true, .ms = ms, .moon = 0.5};
-    return scene_for(sky_at(12 * 3600, SUN_TIMES_DEFAULT), true, w, cols, height, 110, &t);
+    return scene_for(sky_at(12 * 3600, SUN_TIMES_DEFAULT), true, w, cols, height, 110, &t, 0);
 }
 
 void test_visitors(void) {
@@ -592,21 +592,21 @@ void test_rest_mode(void) {
         for (int cols = 10; cols < 220; cols += 30) {
             Layout l = rest_layout(rows, cols, true, true);
             TEST_ASSERT(l.sky == rows && !l.footer && l.clock_width <= cols, "the sky takes the whole window");
-            TEST_ASSERT(l.zoom == (cols >= 184 && rows >= 42 ? 2 : 1), "larger pixels in a large window");
         }
-    /* Every pixel becomes a block of four, over the same landscape. */
+    /* The usual landscape, moved down to uncover what the panels hide. */
     Theme t = theme_named("travessia");
     Weather w = {0};
     Sky sky = sky_at(12 * 3600, SUN_TIMES_DEFAULT);
-    Scene one = scene_for(sky, true, w, 119, 28, 82, &t), two = scene_zoomed(sky, true, w, 238, 55, 165, &t, 2);
+    Scene usual = scene_for(sky, true, w, 238, 20, 110, &t, 0), rest = scene_for(sky, true, w, 238, 55, 165, &t, 16);
     int land = 0;
-    for (int y = 0; y < 16; y++)
-        for (int x = 0; x < 238; x++) {
-            ColorRgb c = scene_pixel(&one, x / 2, y / 2);
-            if (!same_color(c, one.ground[1]) && !same_color(c, one.ground[2]) && !same_color(c, one.ground[3])) continue;
-            land++;
-            TEST_ASSERT(same_color(c, scene_pixel(&two, x, y)), "no shape is distorted");
+    for (int x = 0; x < 238; x++) {
+        TEST_ASSERT(scene_floor(&rest, x) >= 16, "there is ground from side to side");
+        for (int y = 0; y < 16; y++) {
+            bool a = same_color(scene_pixel(&usual, x, y), usual.ground[3]);
+            land += a;
+            TEST_ASSERT(!a || scene_floor(&rest, x) + 14 >= y, "firs grow from the ground");
         }
+    }
     TEST_ASSERT(land > 200, "there are mountains to compare");
 }
 

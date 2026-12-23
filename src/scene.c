@@ -3,6 +3,7 @@
 #include "terminal.h"
 
 #include <math.h>
+#include <string.h>
 #include <stddef.h>
 
 static int smaller(int a, int b) { return a < b ? a : b; }
@@ -90,7 +91,7 @@ static int ridge(int x, int span, const int *peaks, int height) {
     return h * height / 10000;
 }
 
-static int terrain(int x, int cols, int height, int y, int side, bool floor_only) {
+static int slope(int x, int cols, int height, int y, int side, bool floor_only) {
     static const int back[]  = {65, 78, 55, 86, 58, 39, 54, 36, 45, 18, 0};
     static const int front[] = {56, 39, 53, 35, 25, 36, 26, 13, 17, 10, 0};
     static const int near[]  = {30, 25, 18, 21, 14, 9, 12, 7, 3, 2, 0};
@@ -127,6 +128,12 @@ static unsigned hash(unsigned x) {
     x ^= x >> 16;
     x *= 0x45d9f3bu;
     return x ^ x >> 16;
+}
+
+/* 0 for the sky, otherwise how close that point of the ground is. */
+static int terrain(const Scene *s, int x, int y, bool floor_only) {
+    if (y < s->base) return 3;
+    return slope(x, s->cols, s->height, y - s->base, s->shore, floor_only);
 }
 
 /* Drifts between a clear and a partly cloudy sky, with no state to keep. */
@@ -174,7 +181,12 @@ static void place_clouds(Scene *s) {
         c->opacity = s->weather.cover <= from ? 0 : smaller(94, (s->weather.cover - from) * 10);
         c->w = smaller(24 + (int)(seed % 26), s->cols / 4 + 2);
         c->h = smaller(6 + (int)(seed / 26 % 5), s->height / 2);
-        int low = s->height * 9 / 10, span = 2 * s->height - c->h - 1 - low;
+        /* With so much sky, most of them stay above the digits. */
+        if (s->base) {
+            c->w = c->w * 5 / 4;
+            c->h = c->h * 5 / 4;
+        }
+        int low = s->base ? s->height * 13 / 10 : s->height * 9 / 10, span = 2 * s->height - c->h - 1 - low;
         c->y = low + (int)(seed / 130 % (unsigned)(span > 0 ? span : 1));
         /* Leave on the left and come back on the right. */
         int loop = s->cols + c->w + 4;
@@ -199,7 +211,7 @@ static int cloud_tone(const Cloud *c, int x, int y) {
 }
 
 Scene scene_for(Sky sky, bool sun, Weather weather, int cols, int height,
-                int clock_width, const Theme *t) {
+                int clock_width, const Theme *t, int base) {
     /* Far, middle and near ridges for each phase. */
     static const ColorRgb ground[][3] = {
         [NIGHT] = {{87, 84, 149}, {47, 53, 98}, {17, 21, 34}},
@@ -208,20 +220,22 @@ Scene scene_for(Sky sky, bool sun, Weather weather, int cols, int height,
         [DUSK] = {{131, 83, 121}, {72, 54, 96}, {46, 23, 44}}
     };
     Scene s = {.sky = sky, .weather = weather, .cols = cols, .height = height,
-               .zoom = 1, .rows = height, .columns = cols,
-               .side = (cols - clock_width) / 2 - 2, .sun = sun, .meteor = -1};
+               .side = (cols - clock_width) / 2 - 2, .sun = sun, .base = base > 0 ? base : 0, .meteor = -1};
+    /* Whatever the size of the digits, it is the same place. */
+    s.shore = s.base ? (cols - smaller(clock_width, 110)) / 2 - 2 : s.side;
     for (int i = 0; i < 3; i++) {
         ColorRgb c = mix(ground[sky.to][i], ground[sky.from][i], sky.mix);
         uint8_t g = (uint8_t)((c.r * 3 + c.g * 6 + c.b) / 10);
         s.ground[i + 1] = mix((ColorRgb){g, g, g}, c, sky.gray * 4 / 10);
     }
     s.light = sun ? (ColorRgb){255, 222, 104} : (ColorRgb){250, 241, 216};
-    s.land = height >= 8 && s.side >= 8;
+    s.land = height >= 8 && s.shore >= 8;
+    if (!s.land) s.base = 0;
     s.disk = height >= 17 && cols >= 80;
 
     /* Start hidden behind the outer mountains, including the sun's rays. */
     int radius = s.disk ? 6 : 0;
-    int low = s.land ? smaller(height, 26) * 3 / 5 - radius - (sun ? 4 : 1) : 0;
+    int low = s.land ? s.base + smaller(height, 26) * 3 / 5 - radius - (sun ? 4 : 1) : 0;
     sky_path(sky.elapsed, sky.length, cols, radius + 2, low, 2 * height - radius - 2, &s.x, &s.y);
     /* Rays alone over the ridge would look like stray pixels. */
     s.rays = sun && (!s.land || s.y >= low + radius + 4);
@@ -250,16 +264,6 @@ Scene scene_for(Sky sky, bool sun, Weather weather, int cols, int height,
     return s;
 }
 
-Scene scene_zoomed(Sky sky, bool sun, Weather weather, int cols, int height,
-                   int clock_width, const Theme *t, int zoom) {
-    Scene s = scene_for(sky, sun, weather, (cols + zoom - 1) / zoom, (height + zoom - 1) / zoom,
-                        clock_width / zoom, t);
-    s.zoom = zoom;
-    s.rows = height;
-    s.columns = cols;
-    return s;
-}
-
 /* The lit part ends at an ellipse that sweeps across the disk. */
 static ColorRgb moon_pixel(const Scene *s, int dx, int dy, ColorRgb sky) {
     static const int spots[][2] = {{-2, 2}, {-1, 2}, {-2, 1}, {2, -1}, {1, -2}, {2, -2}, {1, 3}, {-3, -2}};
@@ -278,15 +282,94 @@ static ColorRgb moon_pixel(const Scene *s, int dx, int dy, ColorRgb sky) {
 
 int scene_floor(const Scene *s, int x) {
     int y = 0;
-    while (s->land && y < 26 && terrain(x, s->cols, s->height, y, s->side, true)) y++;
+    while (s->land && y < s->base + 26 && terrain(s, x, y, true)) y++;
     return y;
 }
 
-static ColorRgb backdrop(const Scene *s, int x, int y, int row, bool *land) {
-    int ground = s->land && y < 26 ? terrain(x, s->cols, s->height, y, s->side, false) : 0;
+/* What the panels hide: a lake, a cabin, a path and whatever grows around. */
+static const char *const cabin[] = {
+    "......rrr...kk..", ".....rrrrr..kk..", "....rrrrrrrrrrr.", "...rrrrrrrrrrrrr", "..rrrrrrrrrrrrrr",
+    "...bbbbbbbbbbbb.", "...bllbbddbbllb.", "...bllbbddbbllb.", "...bbbbbddbbbbb.", NULL
+};
+static const char *const boat[] = {"....w....", "....ww...", "....www..", "....wwww.", "....k....", "bbbbbbbbb", ".bbbbbbb.", NULL};
+static const char *const fence[] = {"f...f...f...f...f", "fffffffffffffffff", "f...f...f...f...f", "f...f...f...f...f", NULL};
+
+static char stamped(const char *const *art, int left, int foot, int x, int y) {
+    int rows = 0;
+    while (art[rows]) rows++;
+    int r = rows - 1 - (y - foot), c = x - left;
+    if (r < 0 || r >= rows || c < 0 || c >= (int)strlen(art[r]) || art[r][c] == '.') return 0;
+    return art[r][c];
+}
+
+/* Colors fade as the night comes, except for the lit windows. */
+static ColorRgb painted(const Scene *s, char paint) {
+    ColorRgb c = {244, 243, 238};
+    switch (paint) {
+        case 'r': c = (ColorRgb){178, 74, 62}; break;
+        case 'b': c = (ColorRgb){146, 98, 62}; break;
+        case 'd': c = (ColorRgb){84, 54, 40}; break;
+        case 'k': c = (ColorRgb){98, 98, 112}; break;
+        case 'f': c = (ColorRgb){168, 136, 98}; break;
+        case 'y': c = (ColorRgb){252, 210, 74}; break;
+        case 'p': c = (ColorRgb){238, 140, 164}; break;
+        case 'l':
+            if (star_share(s->sky) > 30) return (ColorRgb){255, 214, 112};
+            c = (ColorRgb){150, 206, 226};
+    }
+    return mix(s->ground[3], c, star_share(s->sky) * 58 / 100);
+}
+
+static int lake_reach(int cols) { return smaller(cols * 17 / 100, 44); }
+
+static ColorRgb hidden_ground(const Scene *s, int x, int y) {
+    ColorRgb near = s->ground[3], far = s->ground[2];
+    if (s->base < 10) return near;
+    long long tick = s->weather.animate ? s->weather.ms / 700 : 0;
+    double wave = sin(x / 21.0 + 1) * 1.6 + sin(x / 9.0) * 0.8;
+
+    /* The lake opens in the middle of the valley and mirrors the sky. */
+    int middle = s->cols * 47 / 100, reach = lake_reach(s->cols), level = s->base * 58 / 100;
+    double dx = (double)(x - middle) / (reach + 3 * sin(y * 1.1)), dy = (y - level) / (s->base * 0.30);
+    double d = dx * dx + dy * dy;
+    if (d < 1) {
+        char sail = s->base >= 14 ? stamped(boat, middle + reach / 3 + (int)(4 * sin(tick / 23.0)), level - 1, x, y) : 0;
+        if (sail) return painted(s, sail);
+        ColorRgb water = mix(sky_color(s->sky, s->height * (55 + 3 * y) / 100, s->height), far, 72);
+        if (s->disk && s->y > s->base && abs(x - s->x) <= 1 + (y + (int)tick) % 3 && (y + tick) % 2)
+            return mix(s->light, water, 45);
+        if (hash((unsigned)(x / 5) * 31u + (unsigned)y * 977u + (unsigned)((tick + y * 3) / 6)) % 11 == 0)
+            return mix((ColorRgb){255, 255, 255}, water, 16);
+        return water;
+    }
+    if (d < 1.35) return mix((ColorRgb){214, 190, 140}, near, 38 - star_share(s->sky) / 5);
+
+    if (s->base >= 14) {
+        int home = s->cols * 17 / 100;
+        char art = stamped(cabin, home, 5, x, y);
+        if (!art) art = stamped(fence, home - 19, 4, x, y);
+        if (!art) art = stamped(fence, s->cols * 78 / 100, 7, x, y);
+        if (art) return painted(s, art);
+        /* The path leaves the door and gets wider on its way out. */
+        int bend = home + 9 + (int)((5 - y) * 2.4 + 2 * sin(y * 0.9));
+        if (y < 5 && abs(x - bend) <= 1 + (5 - y) / 2) return mix((ColorRgb){196, 160, 112}, near, 42 - star_share(s->sky) / 5);
+    }
+    /* Flowers and tufts of grass, never in rows. */
+    unsigned seed = hash((unsigned)(x / 4) * 131u + (unsigned)(y / 3) * 7919u + 5u);
+    if (y > 0 && y < s->base - 2 && x % 4 == (int)(seed >> 4 & 3) && y % 3 == (int)(seed >> 6) % 3) {
+        if (seed % 9 == 0) return painted(s, "ywp"[seed / 9 % 3]);
+        if (seed % 9 < 4) return mix(far, near, 65);
+    }
+    /* Softer meadows roll towards the viewer. */
+    int band = y < s->base * 0.30 + wave ? 0 : y < s->base * 0.66 - wave * 0.8 ? 1 : 2;
+    return mix(far, near, band == 0 ? 0 : band == 1 ? 24 : 10);
+}
+
+static ColorRgb backdrop(const Scene *s, int x, int y, bool *land) {
+    int ground = s->land && y < s->base + 26 ? terrain(s, x, y, false) : 0;
     *land = ground;
-    if (ground) return s->ground[ground];
-    ColorRgb sky = sky_color(s->sky, row, s->rows), c = sky;
+    if (ground) return y < s->base ? hidden_ground(s, x, y) : s->ground[ground];
+    ColorRgb sky = sky_color(s->sky, s->height - y / 2, s->height), c = sky;
     if (s->meteor >= 0) {
         int behind = s->meteor - (x - s->meteor_x) * s->meteor_dir;
         int along = s->meteor - behind;
@@ -311,10 +394,7 @@ static ColorRgb backdrop(const Scene *s, int x, int y, int row, bool *land) {
 
 ColorRgb scene_pixel(const Scene *s, int x, int y) {
     bool land;
-    int row = s->rows - y / 2;   /* the gradient stays smooth */
-    x /= s->zoom;
-    y /= s->zoom;
-    ColorRgb c = backdrop(s, x, y, row, &land);
+    ColorRgb c = backdrop(s, x, y, &land);
     if (!s->visitors || x < 0 || x >= s->cols || y < 0 || y >= 2 * s->height) return c;
     const ScenePixel *p = &s->visitors[y * s->cols + x];
     return p->alpha && (p->front || !land) ? mix(p->color, c, p->alpha) : c;
@@ -323,8 +403,6 @@ ColorRgb scene_pixel(const Scene *s, int x, int y) {
 /* Falling streaks, two half cells tall, each column with its own pace. */
 static ColorRgb rain_over(const Scene *s, int x, int y, ColorRgb c) {
     if (!s->weather.rain || !s->weather.animate) return c;
-    x /= s->zoom;
-    y /= s->zoom;
     unsigned seed = hash((unsigned)x + 9000u);
     if ((int)(seed % 100) >= 4 + s->weather.rain * 36 / 100) return c;
     int loop = 2 * s->height + 6;
@@ -347,12 +425,11 @@ static const char *body_symbol(const Scene *s) {
 }
 
 void draw_sky(const Scene *s, const Theme *t) {
-    int side = s->side * s->zoom;
-    for (int r = 1; r <= s->rows; r++) {
-        ColorRgb sky = sky_color(s->sky, r, s->rows);
-        int y = 2 * (s->rows - r);
+    for (int r = 1; r <= s->height; r++) {
+        ColorRgb sky = sky_color(s->sky, r, s->height);
+        int y = 2 * (s->height - r);
         terminal_move_to(r, 1);
-        for (int x = 0; x < s->columns; x++) {
+        for (int x = 0; x < s->cols; x++) {
             /* Each terminal row holds two vertical pixels. */
             ColorRgb top = rain_over(s, x, y + 1, scene_pixel(s, x, y + 1));
             ColorRgb bottom = rain_over(s, x, y, scene_pixel(s, x, y));
@@ -362,7 +439,7 @@ void draw_sky(const Scene *s, const Theme *t) {
                 terminal_set_fg(bottom);
                 terminal_write("▄");
             } else if (s->stars && same_color(top, sky) && r > 2 &&
-                       (x < side || x >= s->columns - side) && star % 39 == 0) {
+                       (x < s->side || x >= s->cols - s->side) && star % 39 == 0) {
                 /* Stars come out along with the night. Each blinks at its own pace. */
                 unsigned pace = 6 + star / 39 % 17;
                 bool dim = s->weather.animate && (s->weather.ms / 1000 + star / 7 % pace) % pace == 0;

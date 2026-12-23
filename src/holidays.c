@@ -279,32 +279,32 @@ static bool day_off(Canvas *c, long long t) {
 }
 
 static bool carpet(Canvas *c, long long t) {
-    int width = smaller(66, c->w - 40), left = (c->w - width) / 2;
+    int width = smaller(66, c->w - 40), left = (c->w - width) / 2, low = ground(c);
     int done = slide(0, width, between(t, 500, 9500));
     double fade = between(t, 23000, 25000);
     for (int x = 0; x < done; x++)
         for (int y = 0; y < 7; y++) {
             int u = (x + 60) % 14 - 7, v = y - 3, d = abs(u) + abs(v);
             char tone = y == 0 || y == 6 ? (x / 2 % 2 ? 'r' : 'y') : d < 2 ? 'w' : d < 4 ? 'm' : d < 6 ? 'e' : d < 8 ? 'n' : 'o';
-            if ((double)(noise((unsigned)(x * 9 + y)) % 100) / 100 >= fade) dot(c, left + x, y, tone, 100);
+            if ((double)(noise((unsigned)(x * 9 + y)) % 100) / 100 >= fade) dot(c, left + x, low + y, tone, 100);
         }
     if (t < 9500) {
         /* Still sprinkling the sawdust. */
         for (int i = 0; i < 8; i++)
-            dot(c, left + done + (int)(noise((unsigned)i + (unsigned)(t / 120)) % 4), 2 + (int)((t / 60 + i * 3) % 12), "rymeno"[i % 6], 100);
+            dot(c, left + done + (int)(noise((unsigned)i + (unsigned)(t / 120)) % 4), low + 2 + (int)((t / 60 + i * 3) % 12), "rymeno"[i % 6], 100);
     }
     if (t > 11000) {
         int x = at(t - 11000, 9) + left - 26;
-        for (int p = left; p < smaller(x, left + width - 2); p += 5) box(c, p, 2 + p / 5 % 2 * 2, 2, 1, 'k', 100 - (int)(100 * fade));
-        stamp(c, frame(t, 260, 2) ? CAT_WALK_A : CAT_WALK_B, x, 3);
-        if (t > 15500 && t < 18500) bubble(c, "OPS", x + 14, 3);
+        for (int p = left; p < smaller(x, left + width - 2); p += 5) box(c, p, low + 2 + p / 5 % 2 * 2, 2, 1, 'k', 100 - (int)(100 * fade));
+        stamp(c, frame(t, 260, 2) ? CAT_WALK_A : CAT_WALK_B, x, low + 3);
+        if (t > 15500 && t < 18500) bubble(c, "OPS", x + 14, low + 3);
         return x < c->w;
     }
     return true;
 }
 
 static bool steam_train(Canvas *c, long long t) {
-    int x = at(t, 14) - 15, y = smaller(3, footing(c, x, 15));
+    int x = at(t, 14) - 15, y = smaller(ground(c) + 3, footing(c, x, 15));
     c->front = true;
     for (int i = -80; i < 20; i++) dot(c, x + i, y - 1, i & 1 ? 'K' : 'b', 100);
     stamp(c, WAGON, x - 34, y);
@@ -362,7 +362,7 @@ static bool candles(Canvas *c, long long t) {
     double show = between(t, 0, 2500) - between(t, 23500, 26000);
     int step = 11, left = c->w / 2 - 2 * step - 2;
     for (int i = 0; i < 5; i++) {
-        int x = left + i * step, tall = (i % 2 ? -1 : 0) + slide(-8, 0, show);
+        int x = left + i * step, tall = (i % 2 ? -1 : 0) + slide(-8, ground(c), show);
         stamp(c, CANDLE, x, tall);
         int sway = frame(t + i * 310, 420, 3) == 2;
         for (int k = -3; k <= 4; k++)
@@ -410,7 +410,7 @@ static bool marshal(Canvas *c, long long t) {
 
 static bool capoeira(Canvas *c, long long t) {
     double show = between(t, 0, 1200) - between(t, 22000, 23200);
-    int left = larger(4, c->w / 6), y = slide(-13, 0, show);
+    int left = larger(4, c->w / 6), y = slide(-13, ground(c), show);
     stamp(c, BERIMBAU, left, y + frame(t, 600, 2) % 2);
     music(c, left + 12, y + 9, t);
     int a = left + 19 + wave(t, 2600, 2), b = left + 36 - wave(t, 2600, 2);

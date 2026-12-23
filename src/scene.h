@@ -33,7 +33,8 @@ typedef struct {
     Sky sky;
     Weather weather;
     int cols, height, side;
-    int zoom, rows, columns;   /* cells per drawn pixel, and the area they cover */
+    int base, shore;           /* ground that the panels usually hide, and the
+                                * margin where the mountains slope down */
     bool land, sun, disk, rays;
     int x, y;                  /* center: column, half cells from the bottom */
     int strength;              /* percent; veiled behind light digits */
@@ -58,15 +59,12 @@ int star_share(Sky sky);
 /* Position of the shooting star's head, or -1 while there is none. */
 int meteor_step(long long ms, unsigned *seed);
 
+/* base uncovers that many half cells of ground below the mountains. */
 Scene scene_for(Sky sky, bool sun, Weather weather, int cols, int height,
-                int clock_width, const Theme *t);
-/* The same picture with pixels zoom times larger, for a big window. */
-Scene scene_zoomed(Sky sky, bool sun, Weather weather, int cols, int height,
-                   int clock_width, const Theme *t, int zoom);
+                int clock_width, const Theme *t, int base);
 /* Height of the closest ridge, where someone could walk. */
 int scene_floor(const Scene *s, int x);
-/* In half cells of the window, whatever the zoom.
- * Without the falling rain, which would flicker behind text. */
+/* Without the falling rain, which would flicker behind text. */
 ColorRgb scene_pixel(const Scene *s, int x, int y);
 void draw_sky(const Scene *s, const Theme *t);
 
