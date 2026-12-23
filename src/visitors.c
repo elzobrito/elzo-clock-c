@@ -904,6 +904,7 @@ static bool perform(Canvas *c, VisitorKind kind, long long t) {
         case JUNINA: return junina(c, t);
         case WITCH: return witch(c, t);
         case RESCUE: return rescue(c, t);
+        case DAYDREAM: case ARK: case PROM: case WISH: return perform_meme(c, kind, t);
         case SANTA: return santa(c, t);
         case ALIEN: return alien(c, t);
         case DRAGON: return dragon(c, t);
@@ -1028,6 +1029,9 @@ int visitor_weight(VisitorKind kind, const Omens *o) {
         case BIRTHDAY: return o->birthday && o->hour >= 6 ? 900 : 0;
         case SURPRISE: return o->surprise && o->hour >= 6 ? 900 : 0;
         case RESCUE: return 45;
+        case DAYDREAM: return day && dry ? 50 : 0;
+        case ARK: return dry ? 40 : 150;
+        case PROM: case WISH: return 40;
         /* The cow comes back on her own, and rockets follow finished tasks. */
         case RETURN: case ROCKET: case NOBODY: case VISITOR_KINDS: break;
         default: return its_day(kind, o) ? 500 : 0;
@@ -1159,7 +1163,10 @@ VisitorKind visitors_current(const Visitors *v) { return v ? v->kind : NOBODY; }
 
 int visitors_interval(const Visitors *v) {
     if (!v || v->kind == NOBODY) return 0;
-    return v->kind == ROCKET || v->kind == HERO || v->kind == FIREWORKS ? 50 : 100;
+    switch (v->kind) {
+        case ROCKET: case HERO: case FIREWORKS: case PROM: case WISH: return 50;
+        default: return 100;
+    }
 }
 
 bool visitors_fit(int cols, int height) { return cols >= 80 && height >= 17; }

@@ -64,5 +64,6 @@ void fumes(Canvas *c, int x, int y, int reach, long long t);
 /* Each returns false once the scene is over. */
 bool perform_holiday(Canvas *c, VisitorKind kind, long long t);
 bool perform_daily(Canvas *c, VisitorKind kind, long long t);
+bool perform_meme(Canvas *c, VisitorKind kind, long long t);
 
 #endif /* ECLOCK_STAGE_H */

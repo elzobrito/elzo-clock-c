@@ -422,6 +422,8 @@ void test_visitor_seasons(void) {
     TEST_ASSERT(!visitor_weight(OWL, &noon) && visitor_weight(OWL, &late), "owls after midnight");
     TEST_ASSERT(!visitor_weight(JUNINA, &eve) && visitor_weight(JUNINA, &late), "June nights");
     TEST_ASSERT(!visitor_weight(UMBRELLA, &noon) && visitor_weight(UMBRELLA, &wet), "umbrellas in the rain");
+    TEST_ASSERT(visitor_weight(ARK, &wet) > visitor_weight(ARK, &noon), "the ark likes the rain");
+    TEST_ASSERT(visitor_weight(DAYDREAM, &noon) && !visitor_weight(DAYDREAM, &late), "clouds are for the day");
     TEST_ASSERT(!visitor_weight(WITCH, &late), "witches need a full moon");
     late.full_moon = true;
     TEST_ASSERT(visitor_weight(WITCH, &late) && !visitor_weight(TURTLE, &late), "full moon");
@@ -449,7 +451,7 @@ void test_visitor_sides(void) {
     for (int k = 0; k < VISITOR_KINDS; k++) {
         /* On both sides at once, in the middle or always the same way. */
         if (k == FIREFLIES || k == FIREWORKS || k == CANDLES || k == VALENTINES || k == WEDNESDAY || k == BIRTHDAY || k == SURPRISE ||
-            k == BANNER || k == MUNDIAL || k == FOOTBALL) continue;
+            k == BANNER || k == MUNDIAL || k == FOOTBALL || k == ARK) continue;
         int a = visit_column(v, (VisitorKind)k, 2500), b = visit_column(v, (VisitorKind)k, 2500);
         TEST_ASSERT(a >= 0 && b >= 0 && abs(a + b - 149) <= 3, "the next visit mirrors the last one");
         TEST_ASSERT((a < 75) != (b < 75) || k == HERO || k == CAT, "opposite sides");

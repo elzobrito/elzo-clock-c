@@ -140,12 +140,13 @@ O serviço é gratuito para uso não comercial. Dados: Open-Meteo (CC BY 4.0) e 
 
 ## Visitas
 
-São 80 cenas. A cada 10 a 20 minutos, alguém cruza o céu em pixel art: pássaros (um sempre atrasado), avião com faixa, urubu que pousa na hora, vaca abduzida e depois devolvida, capivara, Saci, caramelo atrás da moto e outros. Alguns dependem do momento: vaga-lumes à noite, guarda-chuva na chuva, balões em junho, Papai Noel na noite de 24 de dezembro, coruja depois da meia-noite. Quatro são raríssimos.
+São 84 cenas. A cada 10 a 20 minutos, alguém cruza o céu em pixel art: pássaros (um sempre atrasado), avião com faixa, urubu que pousa na hora, vaca abduzida e depois devolvida, capivara, Saci, caramelo atrás da moto e outros. Alguns dependem do momento: vaga-lumes à noite, guarda-chuva na chuva, balões em junho, Papai Noel na noite de 24 de dezembro, coruja depois da meia-noite. Quatro são raríssimos.
 
 - **Feriados**: nacionais, móveis (Carnaval, Páscoa e Corpus Christi, calculados sem internet) e os de São Paulo, além de Namorados, Mães, Pais, 1º de abril e Dia do Programador. Os fogos começam à meia-noite do Ano-Novo.
 - **Cotidiano**: carro do ovo pela manhã, furadeira no sábado às 7h, churrasco no domingo, pão de queijo às 16h, deploy na sexta e outros. Toda quarta-feira, às 16h em ponto, a semana está praticamente encerrada.
 - **Faixas**: vinte e uma frases que se revezam atrás de um aviãozinho, e um lembrete sobre o mundial do Palmeiras, que o porquinho contesta.
 - **Chapolin**: aparece para citar um velho e conhecido ditado, e se enrola em 22 deles.
+- **Memes**: quem olha as nuvens e vê um animal, os dinossauros que perderam a arca (a enchente é só no cabeçalho), o convite para o baile e o pedido à estrela cadente. Os dois últimos terminam com um meteoro e um único clarão.
 - **Aniversários**: um bolo no dia de cada pessoa em `birthdays`. O nome é opcional, e com `!` no fim há também uma festa surpresa.
 - **Tarefa concluída no ESAA**: quando o total de concluídas do painel aumenta, um Falcon 9 decola e o propulsor volta para pousar.
 - **Tarefa aberta há mais de 4 horas**: a tartaruga pode aparecer.
