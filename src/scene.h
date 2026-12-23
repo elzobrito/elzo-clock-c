@@ -10,6 +10,7 @@
 typedef struct {
     int cover;            /* percent of the sky under clouds */
     int rain;             /* percent, 0 when dry */
+    int heat;             /* degrees Celsius, 0 when unknown */
     double moon;          /* 0 new, 0.25 first quarter, 0.5 full */
     bool south;           /* mirrors the lit side of the moon */
     bool animate;

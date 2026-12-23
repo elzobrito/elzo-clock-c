@@ -14,7 +14,7 @@ Dashboard de relógio no terminal com widgets assíncronos, escrito do zero em *
 - **Painel operacional ESAA**: Acompanhamento da máquina de estados, integridade (`verify`) e tarefas elegíveis, com largura proporcional dinâmica (2:1:1).
 - **Compatibilidade total**: Usa o mesmo arquivo de configuração `~/.config/elzo-clock/config.toml` do ecossistema `elzo-clock`.
 - O tema **Travessia** acompanha a hora local: o sol e a lua cruzam o céu, e as cores mudam aos poucos entre amanhecer, dia, entardecer e noite, com fases da lua, nuvens, estrelas e, se você quiser, o tempo real da sua cidade. Configurações antigas com `serra-lunar` ou `akita` continuam funcionando.
-- **Visitas em pixel art**: 84 cenas que cruzam o céu de vez em quando, com feriados, cotidiano, memes e aniversários ([veja abaixo](#visitas)).
+- **Visitas em pixel art**: 85 cenas que cruzam o céu de vez em quando, com feriados, cotidiano, memes e aniversários ([veja abaixo](#visitas)).
 - **Descanso de tela**: com `f`, ou sozinho depois de alguns minutos, o céu ocupa a tela inteira, com o vale que fica escondido atrás dos painéis.
 - **Segurança integrada**: Execução direta via `argv` sem shell por padrão, allowlist opcional, higienização de sequências ANSI/C0, mascaramento de segredos (tokens OAuth, PATs, JWTs, chaves PEM) e modo de privacidade.
 - **Atalhos interativos**: `q` sair · `r` refresh · `s` segundos · `d` data · `+/-` tamanho · `t` painéis · `v` visita · `f` descanso de tela.
@@ -160,9 +160,10 @@ O serviço é gratuito para uso não comercial. Dados: Open-Meteo (CC BY 4.0) e 
 
 *Uma das visitas, no descanso de tela: nem toda vassoura passa na vistoria.*
 
-São 84 cenas. A cada 10 a 20 minutos, alguém cruza o céu em pixel art: pássaros (um sempre atrasado), avião com faixa, urubu que pousa na hora, vaca abduzida e depois devolvida, capivara, Saci, caramelo atrás da moto e outros. Alguns dependem do momento: vaga-lumes à noite, guarda-chuva na chuva, balões em junho, Papai Noel na noite de 24 de dezembro, coruja depois da meia-noite. Quatro são raríssimos.
+São 85 cenas. A cada 10 a 20 minutos, alguém cruza o céu em pixel art: pássaros (um sempre atrasado), avião com faixa, urubu que pousa na hora, vaca abduzida e depois devolvida, capivara, Saci, caramelo atrás da moto e outros. Alguns dependem do momento: vaga-lumes à noite, guarda-chuva na chuva, balões em junho, Papai Noel na noite de 24 de dezembro, coruja depois da meia-noite. Quatro são raríssimos.
 
 - **Feriados**: nacionais, móveis (Carnaval, Páscoa e Corpus Christi, calculados sem internet) e os de São Paulo, além de Namorados, Mães, Pais, 1º de abril e Dia do Programador. Os fogos começam à meia-noite do Ano-Novo.
+- **Calor**: a partir de 30 °C na sua cidade, um ovo cai do carro e frita no asfalto.
 - **Cotidiano**: carro do ovo pela manhã, furadeira no sábado às 7h, churrasco no domingo, pão de queijo às 16h, deploy na sexta e outros. Toda quarta-feira, às 16h em ponto, a semana está praticamente encerrada.
 - **Faixas**: vinte e uma frases que se revezam atrás de um aviãozinho, e um lembrete sobre o mundial do Palmeiras, que o porquinho contesta.
 - **Histórias**: o Saci gira até ficar tonto e a Cuca o leva embora; a bruxa cai da vassoura e é resgatada de ambulância.

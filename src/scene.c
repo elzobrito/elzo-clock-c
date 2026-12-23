@@ -345,7 +345,8 @@ static ColorRgb hidden_ground(const Scene *s, int x, int y) {
     if (d < 1.35) return mix((ColorRgb){214, 190, 140}, near, 38 - star_share(s->sky) / 5);
 
     if (s->base >= 14) {
-        int home = s->cols * 17 / 100;
+        /* Narrow windows push the cabin away from the shore. */
+        int shore = middle - (reach + 3) * 117 / 100, home = smaller(s->cols * 17 / 100, shore - 17);
         char art = stamped(cabin, home, 5, x, y);
         if (!art) art = stamped(fence, home - 19, 4, x, y);
         if (!art) art = stamped(fence, s->cols * 78 / 100, 7, x, y);

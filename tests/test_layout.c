@@ -424,6 +424,10 @@ void test_visitor_seasons(void) {
     TEST_ASSERT(!visitor_weight(UMBRELLA, &noon) && visitor_weight(UMBRELLA, &wet), "umbrellas in the rain");
     TEST_ASSERT(visitor_weight(ARK, &wet) > visitor_weight(ARK, &noon), "the ark likes the rain");
     TEST_ASSERT(visitor_weight(DAYDREAM, &noon) && !visitor_weight(DAYDREAM, &late), "clouds are for the day");
+    TEST_ASSERT(!visitor_weight(FRIED_EGG, &noon), "eggs do not fry on a mild day");
+    noon.heat = late.heat = wet.heat = 34;
+    TEST_ASSERT(visitor_weight(FRIED_EGG, &noon) && !visitor_weight(FRIED_EGG, &late) &&
+                !visitor_weight(FRIED_EGG, &wet), "only under a hot sun");
     TEST_ASSERT(!visitor_weight(WITCH, &late), "witches need a full moon");
     late.full_moon = true;
     TEST_ASSERT(visitor_weight(WITCH, &late) && !visitor_weight(TURTLE, &late), "full moon");
@@ -503,7 +507,7 @@ void test_visitor_calendar(void) {
             gmtime_r(&t, &now);
             Omens o = {.year = now.tm_year + 1900, .month = now.tm_mon, .day = now.tm_mday, .weekday = now.tm_wday,
                        .hour = now.tm_hour, .night = now.tm_hour < 5 || now.tm_hour > 18, .rain = day % 3 ? 0 : 50,
-                       .birthday = now.tm_mday == 7, .surprise = now.tm_mday == 7};
+                       .birthday = now.tm_mday == 7, .surprise = now.tm_mday == 7, .heat = 34};
             ever = visitor_weight((VisitorKind)k, &o) > 0;
         }
         TEST_ASSERT(ever, "nobody is forgotten");
@@ -610,6 +614,17 @@ void test_rest_mode(void) {
         }
     }
     TEST_ASSERT(land > 200, "there are mountains to compare");
+    /* The lake never covers the cabin, not even in a window standing up. */
+    int roof = 0;    /* and windows */
+    for (int cols = 260; cols >= 100; cols -= 4) {
+        Scene s = scene_for(sky, true, w, cols, 102, 55, &t, 16);
+        int tiles = 0;
+        for (int x = 0; x < cols; x++)
+            for (int y = 0; y < 16; y++) tiles += same_color(scene_pixel(&s, x, y), (ColorRgb){178, 74, 62}) +
+                                                same_color(scene_pixel(&s, x, y), (ColorRgb){150, 206, 226});
+        if (!roof) roof = tiles;
+        TEST_ASSERT(roof == 54 && tiles == roof, "the whole house is in sight");
+    }
 }
 
 void test_rest_variety(void) {

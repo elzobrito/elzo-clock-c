@@ -188,7 +188,8 @@ static Weather update_weather(App *app, long long ms, bool known) {
         app->rain = ease(app->rain, rain, elapsed, !app->last_ease);
         app->last_ease = ms;
     }
-    return (Weather){.cover = app->cover, .rain = app->rain, .moon = moon_phase(ms / 1000),
+    return (Weather){.cover = app->cover, .rain = app->rain, .heat = known ? (int)lround(app->temperature) : 0,
+                     .moon = moon_phase(ms / 1000),
                      .south = !app->has_place || app->latitude < 0,
                      .animate = app->config.sky.animations, .ms = ms};
 }

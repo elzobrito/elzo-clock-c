@@ -24,6 +24,7 @@ typedef enum {
     SURPRISE, RESCUE,
     /* Memes */
     DAYDREAM, ARK, PROM, WISH,
+    FRIED_EGG,
     VISITOR_KINDS, NOBODY = -1
 } VisitorKind;
 
@@ -38,7 +39,7 @@ typedef struct {
     int year;                        /* full, such as 2027 */
     bool birthday, surprise;
     bool night, dusk, full_moon;
-    int rain;
+    int rain, heat;
     bool stuck;                      /* an ESAA task open for hours */
 } Omens;
 

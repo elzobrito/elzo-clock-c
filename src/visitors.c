@@ -1032,6 +1032,7 @@ int visitor_weight(VisitorKind kind, const Omens *o) {
         case DAYDREAM: return day && dry ? 50 : 0;
         case ARK: return dry ? 40 : 150;
         case PROM: case WISH: return 40;
+        case FRIED_EGG: return o->heat >= 30 && dry && o->hour >= 8 && o->hour < 18 ? 200 : 0;
         /* The cow comes back on her own, and rockets follow finished tasks. */
         case RETURN: case ROCKET: case NOBODY: case VISITOR_KINDS: break;
         default: return its_day(kind, o) ? 500 : 0;
@@ -1200,7 +1201,7 @@ static void invite(Visitors *v, const Scene *s, const struct tm *now, long long 
                    /* The whole day fades to dusk, but only its end counts. */
                    .dusk = stars < 80 && (s->sky.from == DUSK || (s->sky.to == DUSK && s->sky.mix >= 50)),
                    .full_moon = !s->sun && s->sky.gray < 40 && fabs(s->weather.moon - 0.5) < 0.07,
-                   .rain = s->weather.rain, .stuck = v->stuck};
+                   .rain = s->weather.rain, .heat = s->weather.heat, .stuck = v->stuck};
         visitors_start(v, v->hurry ? draw_lots(v, &o, seed) : choose(&o, seed), ms, noise(seed));
         /* Nobody fits this moment, so ask again later. */
         if (v->kind == NOBODY) v->next = ms + 60000;

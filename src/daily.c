@@ -215,6 +215,77 @@ static bool egg_car(Canvas *c, long long t) {
     return x - 40 < c->w;
 }
 
+/* So hot that nobody needs a stove. */
+static bool fried_egg(Canvas *c, long long t) {
+    static Art whole = {".ww.", "wwww", "wwwB", "wwBB", ".BB.", NULL};
+    static Art left = {"w.w.", "wwwB", ".BB.", NULL}, right = {".w.w", "Bwww", ".BB.", NULL};
+    const int spot = larger(12, smaller(c->w * 42 / 100, c->w - 71)), speed = 14;
+    const long long fall = (spot + 23) * 1000LL / speed, broke = fall + 520, sizzle = broke + 1300;
+    const long long done = sizzle + 2600, here = done + 1500, served = here + 5600;
+    const bool wide = spot > 46;
+    int foot = footing(c, spot - 3, 23);
+
+    int x = at(t, speed) - 20, y = footing(c, x, 20);
+    bool bump = t > fall - 160 && t < fall + 120;
+    if (t > fall - 400 && t < served + 1500) box(c, spot - 3, foot, 23, 2, 'K', 100);
+    if (x - 50 < c->w) {
+        stamp(c, EGG_CAR_ART, x, y + (bump ? 2 : frame(t, 180, 4) == 0));
+        /* Not over the one that got away. */
+        if (t < fall + 100) say(c, "30 OVOS!", x, y);
+        else if (wide && x - 42 > spot + 26) say(c, "29 OVOS!", x, y);
+    }
+    if (t > fall && t < broke) {
+        double f = (double)(t - fall) / (double)(broke - fall);
+        turned(c, whole, spot + 6, foot + 2 + (int)lround(10 * (1 - f * f)), false, frame(t, 130, 4));
+    }
+    /* Spreads over the asphalt, turns white, and gets golden around the edges. */
+    if (t >= broke && t < served) {
+        double cooked = between(t, broke + 500, done), spread = between(t, broke, broke + 700);
+        const int middle = spot + 8, half[] = {9, 9, 7, 4};
+        for (int j = 0; j < 4; j++) {
+            int reach = slide(3, half[j], spread);
+            for (int i = -reach; i <= reach; i++) {
+                bool rim = !j || abs(i) == reach || (j == 2 && abs(i) > half[3]);
+                dot(c, middle + i, foot + 2 + j, !rim ? 'w' : cooked > 0.5 ? 'B' : 'g', 100);
+            }
+        }
+        box(c, middle - 3, foot + 4, 6, 2, 'y', 100);
+        box(c, middle - 2, foot + 6, 4, 1, 'y', 100);
+        dot(c, middle - 2, foot + 5, 'w', 100);
+        stamp(c, left, spot - 8, footing(c, spot - 8, 4));
+        stamp(c, right, spot + 21, footing(c, spot + 21, 4));
+        if (t > sizzle) {
+            for (int i = 0; i < 3; i++) steam(c, spot + 2 + i * 6, foot + 8 - (i != 1) * 2, 7, t + i * 450);
+            for (int i = 0; i < 6; i++) {
+                unsigned own = noise((unsigned)(t / 120) * 13u + (unsigned)i);
+                dot(c, spot + 1 + (int)(own % 15), foot + 5 + (int)(own / 15 % 4), 'o', 100);
+            }
+            if (t < here - 1000) plate(c, "TSSSS...", wide ? spot - 45 : spot + 27, 0, 'r', 'w');
+        }
+    }
+    /* Somebody was waiting for lunch. */
+    int man = t < served ? smaller(spot - 36 + at(t - here, speed), spot - 12) : spot - 12 + at(t - served, speed);
+    int my = footing(c, man, 7);
+    bool still = t < served && man == spot - 12;
+    if (man > -8) stamp(c, still || frame(t, 200, 2) ? MAN_A : MAN_B, man, my);
+    if (still && t < here + 3700) {
+        char words[24] = "QUE CALOR!";
+        if (c->scene->weather.heat >= 30) snprintf(words, sizeof(words), "%d GRAUS!", c->scene->weather.heat);
+        bubble(c, words, spot + 27, 0);
+    } else if (still) {
+        bubble(c, "FALTA SAL!", spot + 27, 0);
+        box(c, man + 7, my + 9 + frame(t, 160, 2), 2, 3, 'g', 100);
+        for (int i = 0; i < 5; i++)
+            dot(c, man + 9 + (int)(noise((unsigned)(t / 90) + (unsigned)i * 7u) % 10), my + 5 + (int)((t / 70 + i * 3) % 5), 'w', 100);
+    } else if (t >= served) {
+        box(c, man + 7, my + 5, 9, 1, 'K', 100);
+        box(c, man + 8, my + 6, 7, 1, 'w', 100);
+        box(c, man + 10, my + 7, 3, 1, 'y', 100);
+        say(c, "ALMOÇO GRÁTIS!", man, my);
+    }
+    return t < served || man - 64 < c->w;
+}
+
 static bool gas_truck(Canvas *c, long long t) {
     int x = at(t, 10) - 27, y = footing(c, x, 27);
     stamp(c, GAS_TRUCK_ART, x, y + (frame(t, 220, 4) == 0));
@@ -910,6 +981,7 @@ static bool surprise(Canvas *c, long long t) {
 bool perform_daily(Canvas *c, VisitorKind kind, long long t) {
     switch (kind) {
         case EGG_CAR: return egg_car(c, t);
+        case FRIED_EGG: return fried_egg(c, t);
         case GAS_TRUCK: return gas_truck(c, t);
         case DELIVERY: return delivery(c, t);
         case LATE_BUS: return late_bus(c, t);
