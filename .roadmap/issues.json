@@ -4,8 +4,8 @@
     "esaa_version": "0.4.x",
     "generated_by": "esaa.project",
     "source_event_store": ".roadmap/activity.jsonl",
-    "last_event_seq": 463,
-    "updated_at": "2026-12-22T23:58:17Z"
+    "last_event_seq": 476,
+    "updated_at": "2026-12-23T00:34:30Z"
   },
   "issues": [
     {

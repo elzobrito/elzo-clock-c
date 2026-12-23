@@ -7,11 +7,11 @@
     "run": {
       "run_id": "RUN-0001",
       "status": "success",
-      "last_event_seq": 463,
-      "projection_hash_sha256": "2023d3fe796fdbdf1eff72cafd367843095ab3f03c74f89b72b1862917239f58",
+      "last_event_seq": 476,
+      "projection_hash_sha256": "1de0f2505dd6e249d01e025efec1dd712d9ac26acd0c4bef695a16bbecae2add",
       "verify_status": "ok"
     },
-    "updated_at": "2026-12-22T23:58:17Z"
+    "updated_at": "2026-12-23T00:34:30Z"
   },
   "project": {
     "name": "esaa-core",
@@ -2305,15 +2305,118 @@
         ]
       },
       "completed_at": "2026-12-22T23:58:17Z"
+    },
+    {
+      "task_id": "ECLOCK-DESCANSO-VALE",
+      "task_kind": "impl",
+      "title": "Descer a paisagem e mostrar o vale sob os painéis",
+      "description": "Pedido do usuário: em tela cheia a paisagem original desce sem mudar de forma, e aparece o que os painéis escondem (lago, cabana, caminho, flores). Substitui os pixels dobrados.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "src/app.c",
+        "src/daily.c",
+        "src/display.h",
+        "src/holidays.c",
+        "src/scene.c",
+        "src/scene.h",
+        "src/stage.c",
+        "src/stage.h",
+        "src/visitors.h",
+        "tests/test_layout.c"
+      ],
+      "outputs": {
+        "files": [
+          "src/app.c",
+          "src/daily.c",
+          "src/display.h",
+          "src/holidays.c",
+          "src/scene.c",
+          "src/scene.h",
+          "src/stage.c",
+          "src/stage.h",
+          "src/visitors.h",
+          "tests/test_layout.c"
+        ]
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "maintenance",
+      "acceptance_criteria": [
+        "Mesma paisagem do modo normal, mais embaixo, com o vale visível; as 78 cenas pisam no chão certo; modo normal idêntico; testes passando."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-23T00:32:37Z",
+      "verification": {
+        "checks": [
+          "AC1:note:78 cenas conferidas em imagem a 238x55; modo normal idêntico em 234 comparações; todas as cenas via PTY com ASan em três tamanhos, saída 0; 48/48 testes."
+        ]
+      },
+      "completed_at": "2026-12-23T00:34:23Z"
+    },
+    {
+      "task_id": "ECLOCK-RELEASE-VALE",
+      "task_kind": "impl",
+      "title": "Instalar a tela cheia com o vale",
+      "description": "Instalar bin/eclock em ~/.local/bin com backup. Sem commit ou push.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Binário idêntico ao compilado, backup conferido e execução limpa."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-23T00:32:41Z",
+      "verification": {
+        "checks": [
+          "AC1:note:cmp idêntico; backup eclock-4a428125.1NTM8M; binário instalado executado em PTY nos dois modos, saída 0."
+        ]
+      },
+      "completed_at": "2026-12-23T00:34:24Z"
+    },
+    {
+      "task_id": "ECLOCK-PUBLICAR-VALE",
+      "task_kind": "impl",
+      "title": "Publicar a tela cheia com o vale",
+      "description": "Commit na main e push para origin, autorizados pelo usuário.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Commit testado em cópia limpa e origin/main igual ao HEAD local."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-23T00:34:16Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Commit dfc8ecc testado em cópia limpa (48 testes C, 25 Python), igual ao instalado; origin/main conferido por ls-remote."
+        ]
+      },
+      "completed_at": "2026-12-23T00:34:30Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 66,
+      "done": 69,
       "todo": 1
     },
     "by_kind": {
-      "impl": 61,
+      "impl": 64,
       "qa": 3,
       "spec": 3
     }
