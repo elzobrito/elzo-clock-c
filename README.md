@@ -14,6 +14,8 @@ Dashboard de relógio no terminal com widgets assíncronos, escrito do zero em *
 - **Painel operacional ESAA**: Acompanhamento da máquina de estados, integridade (`verify`) e tarefas elegíveis, com largura proporcional dinâmica (2:1:1).
 - **Compatibilidade total**: Usa o mesmo arquivo de configuração `~/.config/elzo-clock/config.toml` do ecossistema `elzo-clock`.
 - O tema **Travessia** acompanha a hora local: o sol e a lua cruzam o céu, e as cores mudam aos poucos entre amanhecer, dia, entardecer e noite, com fases da lua, nuvens, estrelas e, se você quiser, o tempo real da sua cidade. Configurações antigas com `serra-lunar` ou `akita` continuam funcionando.
+- **Visitas em pixel art**: 84 cenas que cruzam o céu de vez em quando, com feriados, cotidiano, memes e aniversários ([veja abaixo](#visitas)).
+- **Descanso de tela**: com `f`, ou sozinho depois de alguns minutos, o céu ocupa a tela inteira, com o vale que fica escondido atrás dos painéis.
 - **Segurança integrada**: Execução direta via `argv` sem shell por padrão, allowlist opcional, higienização de sequências ANSI/C0, mascaramento de segredos (tokens OAuth, PATs, JWTs, chaves PEM) e modo de privacidade.
 - **Atalhos interativos**: `q` sair · `r` refresh · `s` segundos · `d` data · `+/-` tamanho · `t` painéis · `v` visita · `f` descanso de tela.
 
@@ -22,7 +24,8 @@ Dashboard de relógio no terminal com widgets assíncronos, escrito do zero em *
 ### Compilar binário de release
 
 ```bash
-cd /home/elzobrito/desenvolvimento/elzo-clock-c
+git clone https://github.com/elzobrito/elzo-clock-c.git
+cd elzo-clock-c
 make
 ```
 
@@ -39,8 +42,21 @@ Executa todos os testes unitários com verificação rigorosa de integridade de 
 ### Instalar no PATH do usuário
 
 ```bash
-cp bin/eclock scripts/eclock-sky ~/.local/bin/
+install -Dm755 -t ~/.local/bin bin/eclock scripts/eclock-sky
 ```
+
+Os painéis ESAA, Agenda Google e Conversas usam os outros arquivos `eclock-*` e `eclock_*.py` da pasta `scripts`, que precisam ficar no mesmo diretório.
+
+Para atualizar, recompile tudo antes de instalar de novo:
+
+```bash
+git pull
+make clean
+make
+install -Dm755 -t ~/.local/bin bin/eclock scripts/eclock-sky
+```
+
+Se o relógio estiver aberto, feche e abra de novo para ver a versão nova.
 
 ## Uso
 
@@ -72,7 +88,7 @@ eclock --path /home/elzobrito/desenvolvimento/elzo-clock-c --conv-path /home/elz
 | `+` / `=` | Aumentar tamanho dos dígitos (escala 1 a 3) |
 | `-` | Diminuir tamanho dos dígitos |
 | `t` | Alternar os painéis entre automático, claro e escuro (a escolha fica gravada) |
-| `f` | Descanso de tela: só o céu e o relógio, com uma visita atrás da outra (qualquer tecla volta) |
+| `f` | Descanso de tela: só o céu, o vale e o relógio, com uma visita atrás da outra (`v` pula para a próxima; as outras teclas voltam, e `q` sai) |
 | `v` | Chamar a próxima visita do céu, começando pelo foguete |
 
 ## Configuração (`config.toml`)
@@ -145,6 +161,7 @@ São 84 cenas. A cada 10 a 20 minutos, alguém cruza o céu em pixel art: pássa
 - **Feriados**: nacionais, móveis (Carnaval, Páscoa e Corpus Christi, calculados sem internet) e os de São Paulo, além de Namorados, Mães, Pais, 1º de abril e Dia do Programador. Os fogos começam à meia-noite do Ano-Novo.
 - **Cotidiano**: carro do ovo pela manhã, furadeira no sábado às 7h, churrasco no domingo, pão de queijo às 16h, deploy na sexta e outros. Toda quarta-feira, às 16h em ponto, a semana está praticamente encerrada.
 - **Faixas**: vinte e uma frases que se revezam atrás de um aviãozinho, e um lembrete sobre o mundial do Palmeiras, que o porquinho contesta.
+- **Histórias**: o Saci gira até ficar tonto e a Cuca o leva embora; a bruxa cai da vassoura e é resgatada de ambulância.
 - **Chapolin**: aparece para citar um velho e conhecido ditado, e se enrola em 22 deles.
 - **Memes**: quem olha as nuvens e vê um animal, os dinossauros que perderam a arca (a enchente é só no cabeçalho), o convite para o baile e o pedido à estrela cadente. Os dois últimos terminam com um meteoro e um único clarão.
 - **Aniversários**: um bolo no dia de cada pessoa em `birthdays`. O nome é opcional, e com `!` no fim há também uma festa surpresa.
@@ -156,8 +173,8 @@ As visitas passam atrás dos números e exigem um cabeçalho com pelo menos 80 c
 ## Testes Automatizados
 
 O projeto possui suíte completa de testes:
-- **Testes em C**: `make test` (12 testes unitários cobrindo fontes de dígitos, sanitização, permissões de arquivo, layout responsivo e parsing de argumentos de linha de comando).
-- **Testes em Python**: `pytest scripts/` (9 testes cobrindo transições de estados ESAA e resolução de tópicos de conversa).
+- **Testes em C**: `make test` (48 testes de dígitos, sanitização, configuração, linha de comando, layout, sol, lua, tempo, visitas, calendário e descanso de tela).
+- **Testes em Python**: `python3 -m pytest scripts` (25 testes do estado do ESAA, dos tópicos de conversa e da consulta ao tempo).
 
 ## Licença
 
