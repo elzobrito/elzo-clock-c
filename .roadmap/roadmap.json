@@ -7,11 +7,11 @@
     "run": {
       "run_id": "RUN-0001",
       "status": "success",
-      "last_event_seq": 553,
-      "projection_hash_sha256": "5a92218dc22f4d08ebfac3675344e1b569897c0d080b3abb4cd2a7d8e6c58484",
+      "last_event_seq": 566,
+      "projection_hash_sha256": "9d35d4829b3edd3c30eaf485401b9ee761334796e25fbe423dfd86b5310f0b44",
       "verify_status": "ok"
     },
-    "updated_at": "2026-12-23T14:28:18Z"
+    "updated_at": "2026-12-24T15:24:42Z"
   },
   "project": {
     "name": "esaa-core",
@@ -2975,15 +2975,108 @@
         ]
       },
       "completed_at": "2026-12-23T14:28:18Z"
+    },
+    {
+      "task_id": "ECLOCK-NOEL-CHAMINE",
+      "task_kind": "impl",
+      "title": "Papai Noel entala na chaminé e volta para jogar o presente",
+      "description": "Nova visita: o trenó pousa perto da casa, o Papai Noel entala na chaminé, desiste, vai embora, lembra do presente, volta e joga lá de cima.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "src/visitors.c",
+        "src/visitors.h",
+        "src/scene.c",
+        "src/scene.h",
+        "tests/test_layout.c",
+        "README.md"
+      ],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "README.md"
+      ],
+      "task_type": "feature",
+      "acceptance_criteria": [
+        "Cena completa com e sem painéis, sem mudar as demais",
+        "make test passa"
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-24T14:06:29Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Quadros conferidos em 132x102, 238x55 com e sem painéis, 150x40 e 80x45, de dia e de noite; 340 comparações das outras 85 cenas em 4 tamanhos idênticas.",
+          "AC2:note:48 testes C, também com ASan/UBSan, e 25 Python passam; programa real com ASan em três tamanhos sem erros."
+        ]
+      },
+      "completed_at": "2026-12-24T15:24:38Z"
+    },
+    {
+      "task_id": "ECLOCK-INSTALAR-NOEL",
+      "task_kind": "impl",
+      "title": "Instalar a cena do Papai Noel na chaminé",
+      "description": "Compila das fontes registradas e troca o binário, com cópia do anterior.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Binário instalado igual ao compilado e execução sem erros."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-24T14:11:23Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Binário idêntico ao compilado; execução em 132x102 e 238x55 com saída 0. Cópia anterior em eclock.20261224-111126."
+        ]
+      },
+      "completed_at": "2026-12-24T15:24:39Z"
+    },
+    {
+      "task_id": "ECLOCK-PUBLICAR-NOEL",
+      "task_kind": "impl",
+      "title": "Publicar a cena do Papai Noel na chaminé",
+      "description": "Commit na main, teste em cópia limpa e envio ao GitHub, autorizados pelo operador.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Cópia limpa passa nos testes, gera o binário instalado e o remoto aponta para o commit."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-24T15:24:26Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Cópia limpa de ab066ac: 48 testes C e 25 Python passam, binário idêntico ao instalado; origin/main em ab066ac."
+        ]
+      },
+      "completed_at": "2026-12-24T15:24:42Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 86,
+      "done": 89,
       "todo": 2
     },
     "by_kind": {
-      "impl": 82,
+      "impl": 85,
       "qa": 3,
       "spec": 3
     }
