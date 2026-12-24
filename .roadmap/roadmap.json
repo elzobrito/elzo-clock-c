@@ -7,11 +7,11 @@
     "run": {
       "run_id": "RUN-0001",
       "status": "success",
-      "last_event_seq": 566,
-      "projection_hash_sha256": "9d35d4829b3edd3c30eaf485401b9ee761334796e25fbe423dfd86b5310f0b44",
+      "last_event_seq": 579,
+      "projection_hash_sha256": "dcfdf626ecb95dad44676e5b1201e1168edfa480a61eb6f6764380ddd4a8e538",
       "verify_status": "ok"
     },
-    "updated_at": "2026-12-24T15:24:42Z"
+    "updated_at": "2026-12-24T17:58:11Z"
   },
   "project": {
     "name": "esaa-core",
@@ -3068,15 +3068,107 @@
         ]
       },
       "completed_at": "2026-12-24T15:24:42Z"
+    },
+    {
+      "task_id": "ECLOCK-CORAL",
+      "task_kind": "impl",
+      "title": "Coral canta a outra versão de Jingle Bells",
+      "description": "Nova visita: um cantor começa e os outros cinco aparecem a cada verso, até o sabugo.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [
+        "src/memes.c",
+        "src/visitors.c",
+        "src/visitors.h",
+        "tests/test_layout.c",
+        "README.md"
+      ],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "boundary_grant": [
+        "README.md"
+      ],
+      "task_type": "feature",
+      "acceptance_criteria": [
+        "Cena completa com e sem painéis, sem mudar as demais",
+        "make test passa"
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-24T17:52:50Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Quadros conferidos em sete configurações de 80 a 238 colunas, com e sem painéis, de dia e de noite; 344 comparações das outras 86 cenas em 4 tamanhos idênticas.",
+          "AC2:note:48 testes C, também com ASan/UBSan, e 25 Python passam; cena inteira no programa real com ASan em três tamanhos sem erros."
+        ]
+      },
+      "completed_at": "2026-12-24T17:58:07Z"
+    },
+    {
+      "task_id": "ECLOCK-INSTALAR-CORAL",
+      "task_kind": "impl",
+      "title": "Instalar a cena do coral",
+      "description": "Compila das fontes registradas e troca o binário, com cópia do anterior.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Binário instalado igual ao compilado e execução sem erros."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-24T17:52:53Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Binário idêntico ao compilado; execução em 132x45 e 238x55 com saída 0. Cópia anterior em eclock.20261224-145259."
+        ]
+      },
+      "completed_at": "2026-12-24T17:58:07Z"
+    },
+    {
+      "task_id": "ECLOCK-PUBLICAR-CORAL",
+      "task_kind": "impl",
+      "title": "Publicar a cena do coral no GitHub",
+      "description": "Commit, teste em cópia limpa e envio para origin/main.",
+      "status": "done",
+      "depends_on": [],
+      "targets": [],
+      "outputs": {
+        "files": []
+      },
+      "immutability": {
+        "done_is_immutable": true
+      },
+      "task_type": "release",
+      "acceptance_criteria": [
+        "Cópia limpa passa nos testes e origin/main contém o commit."
+      ],
+      "assigned_to": "agent-impl",
+      "started_at": "2026-12-24T17:57:47Z",
+      "verification": {
+        "checks": [
+          "AC1:note:Cópia limpa de bab385d: 48 testes C e 25 Python passam, binário idêntico ao instalado; origin/main em bab385d."
+        ]
+      },
+      "completed_at": "2026-12-24T17:58:11Z"
     }
   ],
   "indexes": {
     "by_status": {
-      "done": 89,
+      "done": 92,
       "todo": 2
     },
     "by_kind": {
-      "impl": 85,
+      "impl": 88,
       "qa": 3,
       "spec": 3
     }
