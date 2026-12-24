@@ -287,7 +287,7 @@ int scene_floor(const Scene *s, int x) {
 }
 
 /* What the panels hide: a lake, a cabin, a path and whatever grows around. */
-static const char *const cabin[] = {
+const char *const scene_cabin_art[] = {
     "......rrr...kk..", ".....rrrrr..kk..", "....rrrrrrrrrrr.", "...rrrrrrrrrrrrr", "..rrrrrrrrrrrrrr",
     "...bbbbbbbbbbbb.", "...bllbbddbbllb.", "...bllbbddbbllb.", "...bbbbbddbbbbb.", NULL
 };
@@ -322,6 +322,13 @@ static ColorRgb painted(const Scene *s, char paint) {
 
 static int lake_reach(int cols) { return smaller(cols * 17 / 100, 44); }
 
+int scene_cabin(const Scene *s) {
+    if (s->base < 14) return -1;
+    /* Narrow windows push the cabin away from the shore. */
+    int shore = s->cols * 47 / 100 - (lake_reach(s->cols) + 3) * 117 / 100;
+    return smaller(s->cols * 17 / 100, shore - 17);
+}
+
 static ColorRgb hidden_ground(const Scene *s, int x, int y) {
     ColorRgb near = s->ground[3], far = s->ground[2];
     if (s->base < 10) return near;
@@ -345,9 +352,8 @@ static ColorRgb hidden_ground(const Scene *s, int x, int y) {
     if (d < 1.35) return mix((ColorRgb){214, 190, 140}, near, 38 - star_share(s->sky) / 5);
 
     if (s->base >= 14) {
-        /* Narrow windows push the cabin away from the shore. */
-        int shore = middle - (reach + 3) * 117 / 100, home = smaller(s->cols * 17 / 100, shore - 17);
-        char art = stamped(cabin, home, 5, x, y);
+        int home = scene_cabin(s);
+        char art = stamped(scene_cabin_art, home, ECLOCK_CABIN_FOOT, x, y);
         if (!art) art = stamped(fence, home - 19, 4, x, y);
         if (!art) art = stamped(fence, s->cols * 78 / 100, 7, x, y);
         if (art) return painted(s, art);

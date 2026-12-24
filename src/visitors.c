@@ -204,6 +204,24 @@ static Art SLEIGH = {
     ".bbbb.rwwrr....", "r.bbbrrrrrrss..", "rrrrrrrrrrrr..r", "ryrryrryrryrrrr",
     ".rrrrrrrrrrrrr.", "..y...y...y..y.", "yyyyyyyyyyyyyy.", NULL
 };
+static Art EMPTY_SLEIGH = {
+    "..bb...........", ".bbbb..........", ".bbbb..........", "r.bb........r..", "rrrrrrrrrrrr..r",
+    "ryrryrryrryrrrr", ".rrrrrrrrrrrrr.", "..y...y...y..y.", "yyyyyyyyyyyyyy.", NULL
+};
+static Art GIFT = {".y.y.", "..y..", "eeyee", "eeyee", "eeyee", NULL};
+static Art SANTA_A = {
+    "...rrr....", "..rrrrr...", ".wrrrrrr..", "..wwwwww..", "..ssksk...", "..wsssss..", "..wwwwww..", ".rrwwwwr..",
+    "rrrrwwrrr.", "rrrrrrrrr.", "srrrrrrrs.", ".kkkkyyk..", ".rrrrrrr..", "..rr..rr..", ".kkk..kkk.", NULL
+};
+static Art SANTA_B = {
+    "...rrr....", "..rrrrr...", ".wrrrrrr..", "..wwwwww..", "..ssksk...", "..wsssss..", "..wwwwww..", ".rrwwwwr..",
+    "rrrrwwrrr.", "rrrrrrrrr.", "srrrrrrrs.", ".kkkkyyk..", ".rrrrrrr..", "...rrrr...", "...kkkkk..", NULL
+};
+/* Only what does not fit into the chimney. */
+static Art SANTA_STUCK = {
+    "...rrr....", "..rrrrr...", ".wrrrrrr..", "..wwwwww..", "..ssksk...", "s.wsssss.s", "r.wwwwww.r", "rrrwwwwrrr",
+    ".rrrwwrrr.", ".rrrrrrrr.", ".rrrrrrrr.", ".kkkkyykk.", NULL
+};
 static Art REINDEER_A = {
     ".......B.B.", "........BB.", ".......bkb.", "b......bbbk", ".bbbbbbbb..",
     ".bbbbbbb...", ".b.b..b.b..", "b.b....b.b.", NULL
@@ -731,6 +749,165 @@ static bool santa(Canvas *c, long long t) {
     return x - 36 < c->w;
 }
 
+/* Sleigh and two reindeer, 45 columns from end to end. */
+#define TEAM 45
+
+static void team(Canvas *c, long long t, int x, int y, bool left, bool aboard, bool gift, bool flying) {
+    int bob = flying ? wave(t, 1500, 1) : 0;
+    if (flying)
+        for (int i = 0; i < 20; i++) {
+            unsigned own = noise((unsigned)i + (unsigned)(t / 260) * 31u);
+            int far = (int)(own % 24);
+            dot(c, left ? x + TEAM + far : x - far, y + (int)(own / 40 % 7), i % 3 ? '*' : 'w', 90 - far * 3);
+        }
+    turned(c, aboard ? SLEIGH : EMPTY_SLEIGH, left ? x + TEAM - 15 : x, y + bob, left, 0);
+    for (int i = 0; i < 2; i++) {
+        int ox = 20 + i * 14, ry = y + (flying ? 1 + i + wave(t + 300 + i * 200, 1500, 1) : 0);
+        for (int k = -5; k < 2; k++) dot(c, left ? x + TEAM - 1 - ox - k : x + ox + k, ry + 3, 'B', 100);
+        turned(c, !flying || frame(t + i * 130, 260, 2) ? REINDEER_A : REINDEER_B, left ? x + TEAM - ox - 11 : x + ox, ry, left, 0);
+        if (i) dot(c, left ? x + TEAM - 11 - ox : x + ox + 10, ry + 4, '!', 100);
+    }
+    if (gift) turned(c, GIFT, left ? x + TEAM - 16 : x + 11, y + 5 + bob, left, 0);
+}
+
+/* Beside somebody, but never where the digits would cover the words: on the
+ * other side when there is room, or else right above or below them. */
+static void remark(Canvas *c, const char *s, int x, int other, int y) {
+    const Digits *d = c->digits;
+    int w = bubble_width(s), h = text_height(s), bottom = d->top - 10 * d->scale;
+    x = larger(0, smaller(x, c->w - w));
+    y = smaller(y, c->h - h);
+    if (x + w > d->x && x < c->w - d->x && y < d->top && y + h > bottom) {
+        if (other >= 0 && other + w <= d->x) x = other;
+        else if (d->top - y <= 5 && d->top + h <= c->h) y = d->top;
+        /* The date takes the first rows under them. */
+        else if (bottom - h >= ground(c)) y = larger(ground(c), bottom - h - 4);
+    }
+    bubble(c, s, x, y);
+}
+
+static void grumble(Canvas *c, const char *s, int x, int y) {
+    remark(c, s, x + 12, x - 3 - bubble_width(s), y);
+}
+
+/* Under the sleigh, or over it when it flies too low. */
+static int clear(const Canvas *c, int y) { return y - 10 >= ground(c) ? y - 10 : y + 13; }
+
+/* Too much panettone for such a chimney. */
+static bool chimney(Canvas *c, long long t) {
+    const long long arrive = 4200, land = 6000, leap = 7600, roof = 8500, enter = 10000, pop = 15000, down = 17800,
+                    walk = 18700, aboard = 19700, away = 20400, recall = 23200, back = 25600;
+    /* The one in the valley stays where it is. Otherwise he brings his own. */
+    int home = scene_cabin(c->scene), foot = ECLOCK_CABIN_FOOT, low = 1;
+    bool own = home < 0;
+    if (own) {
+        home = larger(3, smaller(c->scene->side - 16, c->w - 80));
+        foot = footing(c, home, 15);
+    } else {
+        c->mirror = false;
+    }
+    const int park = home + 27, top = foot + 9, porch = home + 16, perch = home + 8;
+    if (own) low = footing(c, park, TEAM);
+    const int yard = own ? footing(c, porch, 10) : 2;
+    /* Between the roof and the digits, or else behind them. */
+    int fly = smaller(top + 24, c->digits->top - 10 * c->digits->scale - 18);
+    if (fly < top + 8) fly = smaller(top + 24, c->h - 13);
+    const int stop = larger(park, smaller(park + 45, c->w - TEAM - 3));
+    /* Thrown a little early, so that it flies into the chimney. */
+    const int speed = 20, aim = home - 8;
+    const long long drop = back + (stop - aim) * 1000LL / speed, hit = drop + 1200;
+    /* One at a time where both bubbles would share the same corner. */
+    const long long wishes = hit + (own ? 3100 : 500);
+    const long long over = larger((int)(wishes + 3700), (int)(back + (stop + TEAM + 26) * 1000LL / speed));
+
+    if (own) {
+        double show = between(t, 0, 900) * (1 - between(t, over - 900, over));
+        dressed(c, scene_cabin_art, home, slide(-11, foot, show), star_share(c->scene->sky) > 30 ? "l*" : "lc");
+    }
+
+    /* The sleigh. */
+    bool in = t < land + 500 || t >= aboard;
+    if (t < away) {
+        double u = 1 - smaller((int)t, (int)arrive) / (double)arrive;
+        int x = slide(park, -TEAM - 2, u * u), y = slide(fly, low, between(t, arrive - 300, land));
+        team(c, t, x, y, false, in, true, t < land);
+        const char *laugh = "HO HO HO!";
+        bool room = x + TEAM + 2 + bubble_width(laugh) <= c->w;
+        if (t > 1800 && t < land) remark(c, laugh, x + TEAM + 2, -1, room ? y + 4 : clear(c, y));
+    } else if (t < back) {
+        double f = between(t, away, recall);
+        int x = slide(park, stop, f), y = slide(low, fly, between(t, away, recall - 600));
+        team(c, t, x, y, false, true, true, true);
+        const char *oops = "EITA! O PRESENTE!";
+        int behind = x - 3 - bubble_width(oops);
+        if (t > recall + 200) remark(c, oops, behind >= 0 ? behind : x - 28, -1, behind >= 0 ? y + 4 : clear(c, y));
+    } else {
+        int x = stop - at(t - back, speed);
+        team(c, t, x, fly, true, true, t < drop, true);
+        if (t > wishes) remark(c, "FELIZ NATAL!", x + TEAM + 4, -1, fly + 3);
+    }
+
+    /* What everybody forgot. */
+    if (t >= drop && t < hit) {
+        double f = (double)(t - drop) / (double)(hit - drop);
+        int x = slide(aim + TEAM - 16, home + 11, f), y = slide(fly + 5, top - 1, f * f);
+        turned(c, GIFT, x, y, false, f < 0.8 ? frame(t, 170, 4) : 0);
+    }
+    if (t >= hit && t < hit + 1500) {
+        int age = (int)(t - hit) / 120;
+        for (int i = 0; i < 12; i++) {
+            unsigned r = noise((unsigned)i + 40u);
+            dot(c, home + 12 + ((int)(r % 7) - 3) * age / 6, top + (int)(r / 9 % 5) + age * 2 / 3, i % 2 ? 'K' : 'g', 95 - age * 7);
+        }
+    }
+    if (t > hit + 700 && t < hit + 3000) remark(c, "OBA!", home + 17, home - 2 - bubble_width("OBA!"), foot + 3);
+
+    /* Santa on foot. */
+    if (in) return t < over;
+    int x, y;
+    bool left = false;
+    const char *const *art = SANTA_A;
+    if (t < leap) {
+        double f = between(t, land + 500, leap - 200);
+        x = slide(park + 3, porch, f);
+        y = slide(low + 3, yard, between(t, land + 500, land + 900));
+        left = true;
+        if (f < 1 && frame(t, 150, 2)) art = SANTA_B;
+    } else if (t < roof || (t >= down && t < walk)) {
+        bool up = t < roof;
+        double f = up ? (double)(t - leap) / (double)(roof - leap) : 1 - (double)(t - down) / (double)(walk - down);
+        x = slide(porch, perch, f);
+        y = slide(yard, top, f) + (int)lround(28 * f * (1 - f));
+        left = up;
+        art = SANTA_B;
+    } else if (t < enter) {
+        x = perch;
+        y = top;
+        if (t > roof + 200) grumble(c, "É AQUI!", perch, top + 4);
+    } else if (t < pop) {
+        /* The belly has other plans. */
+        x = perch + (t > enter + 700 ? wave(t, 260, 1) : 0);
+        y = top + (t < enter + 250) * 2;
+        art = SANTA_STUCK;
+        if (t > enter + 500) grumble(c, t < enter + 2500 ? "ENTALEI!" : "É O PANETONE!", perch, top + 4);
+        for (int i = 0; t > enter + 700 && i < 3; i++)
+            dot(c, perch + (i & 1 ? 10 : -1), top + 5 + i * 2 + frame(t, 200, 2), 'c', 100);
+    } else if (t < down) {
+        double f = (double)smaller((int)(t - pop), 800) / 800;
+        x = perch;
+        y = top + (int)lround(4 * smaller(10, larger(0, c->h - top - 15)) * f * (1 - f));
+        if (f < 1) art = SANTA_B;
+        else if (t > pop + 1000) grumble(c, "DESISTO!", perch, top + 4);
+    } else {
+        double f = between(t, walk, aboard);
+        x = slide(porch, park + 3, f);
+        y = slide(yard, low + 3, between(t, aboard - 350, aboard));
+        if (frame(t, 150, 2)) art = SANTA_B;
+    }
+    turned(c, art, x, y, left, 0);
+    return true;
+}
+
 static bool alien(Canvas *c, long long t) {
     int x = at(t, 10) - 18, y = altitude(c, 14) + wave(t, 2600, 1);
     stamp(c, ALIEN_ART, x + 5, y + 5);
@@ -906,6 +1083,7 @@ static bool perform(Canvas *c, VisitorKind kind, long long t) {
         case RESCUE: return rescue(c, t);
         case DAYDREAM: case ARK: case PROM: case WISH: return perform_meme(c, kind, t);
         case SANTA: return santa(c, t);
+        case CHIMNEY: return chimney(c, t);
         case ALIEN: return alien(c, t);
         case DRAGON: return dragon(c, t);
         case ASTRONAUT: return astronaut(c, t);
@@ -990,6 +1168,8 @@ int visitor_weight(VisitorKind kind, const Omens *o) {
         case CARAMELO: return 60;
         case JUNINA: return o->month == 5 && dark && dry ? 150 : 0;
         case WITCH: return o->night && o->full_moon ? 10 : 0;
+        /* The whole day of Christmas Eve, and the small hours after it. */
+        case CHIMNEY: return o->month == 11 && (o->day == 24 || (o->day == 25 && o->hour < 5)) ? 500 : 0;
         case SANTA: return (o->month == 11 && o->day == 24 && o->hour >= 18) ||
                            (o->month == 11 && o->day == 25 && o->hour < 5) ? 500 : 0;
         case ALIEN: return o->night ? 2 : 0;
@@ -1165,7 +1345,7 @@ VisitorKind visitors_current(const Visitors *v) { return v ? v->kind : NOBODY; }
 int visitors_interval(const Visitors *v) {
     if (!v || v->kind == NOBODY) return 0;
     switch (v->kind) {
-        case ROCKET: case HERO: case FIREWORKS: case PROM: case WISH: return 50;
+        case ROCKET: case HERO: case FIREWORKS: case PROM: case WISH: case CHIMNEY: return 50;
         default: return 100;
     }
 }

@@ -65,6 +65,10 @@ Scene scene_for(Sky sky, bool sun, Weather weather, int cols, int height,
                 int clock_width, const Theme *t, int base);
 /* Height of the closest ridge, where someone could walk. */
 int scene_floor(const Scene *s, int x);
+/* The cabin of the valley: its left column, or -1 while panels hide it. */
+#define ECLOCK_CABIN_FOOT 5
+extern const char *const scene_cabin_art[];
+int scene_cabin(const Scene *s);
 /* Without the falling rain, which would flicker behind text. */
 ColorRgb scene_pixel(const Scene *s, int x, int y);
 void draw_sky(const Scene *s, const Theme *t);

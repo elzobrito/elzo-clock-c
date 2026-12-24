@@ -160,9 +160,10 @@ O serviço é gratuito para uso não comercial. Dados: Open-Meteo (CC BY 4.0) e 
 
 *Uma das visitas, no descanso de tela: nem toda vassoura passa na vistoria.*
 
-São 85 cenas. A cada 10 a 20 minutos, alguém cruza o céu em pixel art: pássaros (um sempre atrasado), avião com faixa, urubu que pousa na hora, vaca abduzida e depois devolvida, capivara, Saci, caramelo atrás da moto e outros. Alguns dependem do momento: vaga-lumes à noite, guarda-chuva na chuva, balões em junho, Papai Noel na noite de 24 de dezembro, coruja depois da meia-noite. Quatro são raríssimos.
+São 86 cenas. A cada 10 a 20 minutos, alguém cruza o céu em pixel art: pássaros (um sempre atrasado), avião com faixa, urubu que pousa na hora, vaca abduzida e depois devolvida, capivara, Saci, caramelo atrás da moto e outros. Alguns dependem do momento: vaga-lumes à noite, guarda-chuva na chuva, balões em junho, Papai Noel na noite de 24 de dezembro, coruja depois da meia-noite. Quatro são raríssimos.
 
 - **Feriados**: nacionais, móveis (Carnaval, Páscoa e Corpus Christi, calculados sem internet) e os de São Paulo, além de Namorados, Mães, Pais, 1º de abril e Dia do Programador. Os fogos começam à meia-noite do Ano-Novo.
+- **Véspera de Natal**: o trenó pousa perto da casa e o Papai Noel entala na chaminé. Só depois de ir embora ele lembra do presente.
 - **Calor**: a partir de 30 °C na sua cidade, um ovo cai do carro e frita no asfalto.
 - **Cotidiano**: carro do ovo pela manhã, furadeira no sábado às 7h, churrasco no domingo, pão de queijo às 16h, deploy na sexta e outros. Toda quarta-feira, às 16h em ponto, a semana está praticamente encerrada.
 - **Faixas**: vinte e uma frases que se revezam atrás de um aviãozinho, e um lembrete sobre o mundial do Palmeiras, que o porquinho contesta.
