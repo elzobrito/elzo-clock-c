@@ -1081,7 +1081,7 @@ static bool perform(Canvas *c, VisitorKind kind, long long t) {
         case JUNINA: return junina(c, t);
         case WITCH: return witch(c, t);
         case RESCUE: return rescue(c, t);
-        case DAYDREAM: case ARK: case PROM: case WISH: return perform_meme(c, kind, t);
+        case DAYDREAM: case ARK: case PROM: case WISH: case CHOIR: return perform_meme(c, kind, t);
         case SANTA: return santa(c, t);
         case CHIMNEY: return chimney(c, t);
         case ALIEN: return alien(c, t);
@@ -1172,6 +1172,8 @@ int visitor_weight(VisitorKind kind, const Omens *o) {
         case CHIMNEY: return o->month == 11 && (o->day == 24 || (o->day == 25 && o->hour < 5)) ? 500 : 0;
         case SANTA: return (o->month == 11 && o->day == 24 && o->hour >= 18) ||
                            (o->month == 11 && o->day == 25 && o->hour < 5) ? 500 : 0;
+        /* A carol nobody taught at school, until Christmas is over. */
+        case CHOIR: return o->month == 11 && o->day <= 25 && o->hour >= 8 ? 200 : 0;
         case ALIEN: return o->night ? 2 : 0;
         case DRAGON: return day ? 2 : 0;
         case ASTRONAUT: return o->night ? 2 : 0;
@@ -1345,7 +1347,7 @@ VisitorKind visitors_current(const Visitors *v) { return v ? v->kind : NOBODY; }
 int visitors_interval(const Visitors *v) {
     if (!v || v->kind == NOBODY) return 0;
     switch (v->kind) {
-        case ROCKET: case HERO: case FIREWORKS: case PROM: case WISH: case CHIMNEY: return 50;
+        case ROCKET: case HERO: case FIREWORKS: case PROM: case WISH: case CHIMNEY: case CHOIR: return 50;
         default: return 100;
     }
 }

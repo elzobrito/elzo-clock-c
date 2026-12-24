@@ -422,6 +422,8 @@ void test_visitor_seasons(void) {
     Omens morning = {.hour = 9, .month = 11, .day = 24}, after = {.hour = 9, .month = 11, .day = 25};
     TEST_ASSERT(visitor_weight(CHIMNEY, &morning) && visitor_weight(CHIMNEY, &eve) && !visitor_weight(CHIMNEY, &noon) &&
                 !visitor_weight(CHIMNEY, &after), "the chimney is for Christmas Eve");
+    TEST_ASSERT(visitor_weight(CHOIR, &noon) && visitor_weight(CHOIR, &eve) && !visitor_weight(CHOIR, &wet),
+                "carols are for December");
     TEST_ASSERT(!visitor_weight(OWL, &noon) && visitor_weight(OWL, &late), "owls after midnight");
     TEST_ASSERT(!visitor_weight(JUNINA, &eve) && visitor_weight(JUNINA, &late), "June nights");
     TEST_ASSERT(!visitor_weight(UMBRELLA, &noon) && visitor_weight(UMBRELLA, &wet), "umbrellas in the rain");

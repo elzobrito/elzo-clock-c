@@ -1,7 +1,10 @@
 #include "stage.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
+
+#define COUNT(a) ((int)(sizeof(a) / sizeof((a)[0])))
 
 /* Old jokes, retold in pixels. */
 
@@ -86,6 +89,41 @@ static Art ELEPHANT = {
     "..ggggg...", ".ggggggg..", "KKgggkggg.", "KKggggggg.", "KKggggwggg", ".Kgggg..gg", NULL
 };
 static Art LION = {".bbbbb.", "bbyyybb", "bbykyyb", "bbyyykb", "bbyyyb.", NULL};
+/* The choir faces whoever is watching. */
+static Art SINGER = {
+    ".ddddd.", ".sksks.", ".sssss.", "..sss..", ".rrrrr.", "srrrrrs", ".rrrrr.", "..nnn..", "..n.n..", ".kk.kk.", NULL
+};
+static Art SINGER_GIRL = {
+    ".ddddd.", "dsksksd", "dsssssd", "d.sss.d", ".ppppp.", "sppppps", "..ppp..", ".ppppp.", ".pwpwp.", "..k.k..", NULL
+};
+static Art SINGER_GRANNY = {
+    "..ggg..", ".ggggg.", ".sksks.", ".sssss.", ".mmmmm.", "smmmmms", ".mmmmm.", ".mwmwm.", "mmmmmmm", "..r.r..", NULL
+};
+static Art RUNNER_A = {
+    "..dddd.", "..dsks.", "..ssss.", ".rrrrr.", "s.rrr.s", "..rrr..", "..nnn..", ".nn.nn.", "nn...n.", "k....kk", NULL
+};
+static Art RUNNER_B = {
+    "..dddd.", "..dsks.", "..ssss.", "..rrr..", ".srrrs.", "..rrr..", "..nnn..", "..nnn..", "...nn..", "...kk..", NULL
+};
+static Art RUNNER_GIRL_A = {
+    "..dddd.", ".ddsks.", ".ddsss.", ".dpppp.", ".sppps.", "..ppp..", ".ppppp.", ".pwpwp.", ".s...s.", ".kk..kk", NULL
+};
+static Art RUNNER_GIRL_B = {
+    "..dddd.", ".ddsks.", ".ddsss.", ".dpppp.", ".sppps.", "..ppp..", ".ppppp.", ".pwpwp.", "...s...", "...kk..", NULL
+};
+static Art RUNNER_GRANNY_A = {
+    ".ggg...", "ggggg..", ".gsks..", ".ssss..", "mmmmms.", "mmmmm..", "mmmmm..", "mwmwm..", "mmmmmm.", ".r..rr.", NULL
+};
+static Art RUNNER_GRANNY_B = {
+    ".ggg...", "ggggg..", ".gsks..", ".ssss..", "mmmmms.", "mmmmm..", "mmmmm..", "mwmwm..", "mmmmmm.", "..rr...", NULL
+};
+static Art SANTA_HAT = {"..rrr..", ".rrrrww", "wwwwwww", NULL};
+static Art STRAW_HAT = {"...yyy...", "...rrr...", "yyyyyyyyy", NULL};
+static Art CAP = {".nnnn..", "nnnnnnn", NULL};
+static Art EMPTY_ROLL = {".BBB..", "BdddB.", "BBBBBw", "BBBBBw", "BBBBB.", ".BBB..", NULL};
+static Art NEWSPAPER = {"wwwwwww", "wkkkkkw", "wwwwwww", "wKKwKKw", "wKKwwww", "wwwwKKw", "wwwwwww", NULL};
+static Art CHAYOTE = {"..E..", ".eee.", ".eEe.", "eeeee", "eEeEe", ".eee.", NULL};
+static Art COB = {"..BB..", ".ByBB.", ".BByB.", ".yBBB.", "eBByBe", "eeBBee", "..ee..", NULL};
 static Art PALM = {
     "..eee...eee..", ".eEEee.eEEee.", "eE..eEeEe..Ee", "e...eebee...e", "...ee.b.ee...", "...e..bb.e...",
     "......bb.....", "......bb.....", ".....bb......", ".....bb......", ".....bb......", ".....bb......", NULL
@@ -402,12 +440,154 @@ static bool flood(Canvas *c, long long t) {
     return t < end;
 }
 
+/* ---- The other Jingle Bells ------------------------------------------- */
+
+/* One verse, close to whoever sings it if the digits leave room. */
+static void verse(Canvas *c, const char *first, const char *second, int x, int y, double sung) {
+    const Digits *d = c->digits;
+    char line[64];
+    snprintf(line, sizeof(line), *second ? "%s %s" : "%s", first, second);
+    int high = larger(text_height(first), text_height(second)), head = y + 12;
+    int bottom = d->top - 10 * d->scale - 4;     /* the date comes first */
+    if (*second && head + high > bottom && d->x >= larger(bubble_width(first), bubble_width(second)) + 2 &&
+        head + 2 * high <= c->h) {
+        /* Two rows in the free column beside the digits. */
+        int w = larger(bubble_width(first), bubble_width(second)), low = text_height(second);
+        int left = x < c->w / 2 ? 0 : c->w - d->x + 1;
+        x = larger(left, smaller(x - w / 2, left + d->x - 1 - w));
+        box(c, x, head, w, low + text_height(first) - 1, 'w', 100);
+        bubble(c, second, x, head);
+        bubble(c, first, x, head + low - 1);
+        return;
+    }
+    const char *s = line;
+    if (*second && bubble_width(line) > c->w) s = sung < 0.5 ? first : second;
+    /* The same place for all of them, with accents or without. */
+    high = text_height(s);
+    if (head + 9 <= bottom) y = head;
+    else if (c->h - d->top >= 8) y = smaller(larger(d->top, head), c->h - high);
+    else {
+        /* Between both halves of the choir. */
+        x = c->w / 2;
+        y = ground(c) - (high > 7);
+    }
+    int w = bubble_width(s);
+    bubble(c, s, larger(0, smaller(x - w / 2, c->w - w)), y);
+}
+
+static bool choir(Canvas *c, long long t) {
+    enum { SINGERS = 6 };
+    static const struct { const char *first, *second; int who; const char *const *prop; } song[] = {
+        {"JINGLE BELL,", "JINGLE BELL", 0, NULL}, {"ACABOU", "O PAPEL", 1, EMPTY_ROLL},
+        {"NÃO FAZ MAL,", "NÃO FAZ MAL", 2, NULL}, {"LIMPA", "COM JORNAL", 2, NEWSPAPER},
+        {"O JORNAL", "TÁ CARO", 3, NEWSPAPER}, {"CARO", "PRA XUXU", 3, CHAYOTE},
+        {"QUEM NÃO TEM", "DINHEIRO?", 4, NULL}, {"LIMPA COM", "SABUGO!!!", 5, COB}
+    };
+    /* From the middle outwards, so that nobody runs over anybody. */
+    static const struct {
+        int slot, starts, mouth, brim;
+        const char *const *front, *const *run_a, *const *run_b, *const *hat;
+        const char *swap;
+    } cast[SINGERS] = {
+        {2, 0, 7, 8, SINGER, RUNNER_A, RUNNER_B, SANTA_HAT, "re"},
+        {3, 1, 7, 9, SINGER_GIRL, RUNNER_GIRL_A, RUNNER_GIRL_B, NULL, "sbdk"},
+        {1, 2, 7, 9, SINGER, RUNNER_A, RUNNER_B, NULL, "rodB"},
+        {4, 4, 6, 9, SINGER_GRANNY, RUNNER_GRANNY_A, RUNNER_GRANNY_B, NULL, ""},
+        {0, 6, 7, 9, SINGER, RUNNER_A, RUNNER_B, CAP, "rcsbdk"},
+        {5, 7, 7, 9, SINGER, RUNNER_A, RUNNER_B, STRAW_HAT, "rw"}
+    };
+    const long long opening = 2600, beat = 3000, run = 2200, ouch = opening + COUNT(song) * beat, laugh = ouch + 1700,
+                    leave = laugh + 3000, over = leave + run + 900;
+    const int y = ground(c);
+    int now = t < opening ? -1 : (int)((t - opening) / beat), mouth_x = c->w / 2;
+    bool singing = now >= 0 && now < COUNT(song);
+    /* All together with room over their heads, or else around the digits. */
+    bool split = c->digits->top - 10 * c->digits->scale - y < 20;
+    int wide = c->w < 140 ? c->w / 2 - 20 : c->digits->x;     /* clear of the date */
+    int step = split ? larger(8, smaller(13, wide / 3)) : smaller(16, (c->w - 8) / SINGERS);
+
+    int homes[SINGERS];
+    for (int i = 0; i < SINGERS; i++) {
+        int slot = cast[i].slot;
+        homes[i] = !split ? (c->w - 5 * step - 7) / 2 + slot * step
+                 : slot < SINGERS / 2 ? 1 + slot * step : c->w - 8 - (SINGERS - 1 - slot) * step;
+    }
+    /* Behind everybody. */
+    if (singing) music(c, homes[song[now].who] - 10, y + 1, t);
+
+    for (int i = 0; i < SINGERS; i++) {
+        int slot = cast[i].slot, home = homes[i];
+        bool left = slot < SINGERS / 2;
+        int away = left ? -12 : c->w + 4;
+        /* The outer ones leave first. */
+        long long in = opening + cast[i].starts * beat - run - 200, out = leave + (left ? slot : SINGERS - 1 - slot) * 300;
+        if (t < in || t > out + run) continue;
+        bool coming = t < in + run, going = t > out;
+        const char *const *art = cast[i].front;
+        const char *const *prop = NULL;
+        int x = home, hop = 0;
+        bool flip = false, mine = singing && song[now].who == i;
+        if (coming || going) {
+            double f = coming ? (double)(t - in) / run : 1 - (double)(t - out) / run;
+            x = slide(away, home, f);
+            hop = frame(t, 130, 2);
+            art = frame(t, 130, 2) ? cast[i].run_a : cast[i].run_b;
+            flip = left == going;
+        } else if (mine) {
+            hop = abs(wave(t, 1000, cast[i].hat ? 1 : 2));
+        } else if (t >= laugh) {
+            hop = abs(wave(t + i * 130, 500, 2));
+        } else if (t < ouch) {
+            x += wave(t, 2000, 1);     /* everybody to the same side */
+        }
+        c->swap = cast[i].swap;
+        turned(c, art, x, y + hop, flip, 0);
+        c->swap = NULL;
+        if (cast[i].hat) turned(c, cast[i].hat, x - (cast[i].hat == STRAW_HAT), y + hop + cast[i].brim, flip, 0);
+
+        if (!coming && !going) {
+            int my = y + hop + cast[i].mouth;
+            bool loud = (mine && frame(t, 220, 3)) || (t >= laugh && frame(t + i * 70, 180, 2)) || (t >= ouch && t < laugh);
+            if (loud) {
+                box(c, x + 2, my - 1, 3, 1, 'k', 100);
+                dot(c, x + 3, my - 1, 'r', 100);
+            } else {
+                dot(c, x + 3, my, 'r', 100);
+            }
+        }
+        if (mine) {
+            prop = song[now].prop;
+            mouth_x = x + 3;
+            if (now == 6) {
+                /* Nothing in there but a moth. */
+                box(c, x, y + hop + 1, 2, 2, 'w', 100);
+                box(c, x + 5, y + hop + 1, 2, 2, 'w', 100);
+                int mx = x + 9 + wave(t, 1100, 2), my = y + 3 + (int)((t - opening) % beat / 400);
+                dot(c, mx, my, 'b', 100);
+                dot(c, mx - 1, my + frame(t, 140, 2), 'g', 100);
+                dot(c, mx + 1, my + frame(t, 140, 2), 'g', 100);
+            }
+        } else if (i == 5 && t >= ouch) {
+            prop = COB;                /* proud of it, all the way home */
+        }
+        /* In the other hand when there is no room at the edge. */
+        bool other = flip || home + 13 > c->w;
+        if (prop) turned(c, prop, other ? x - 5 : x + 6, y + hop + 3 + !going, other, 0);
+    }
+
+    if (singing) verse(c, song[now].first, song[now].second, mouth_x, y, (double)((t - opening) % beat) / beat);
+    else if (t >= ouch && t < laugh) verse(c, "AI!!!", "", c->w / 2, y, 0);
+    else if (t >= laugh && t < leave) verse(c, "KKKKKKKKKK!", "", c->w / 2, y, 0);
+    return t < over;
+}
+
 bool perform_meme(Canvas *c, VisitorKind kind, long long t) {
     switch (kind) {
         case DAYDREAM: return daydream(c, t);
         case ARK: return flood(c, t);
         case PROM: return prom(c, t);
         case WISH: return wish(c, t);
+        case CHOIR: return choir(c, t);
         default: return false;
     }
 }

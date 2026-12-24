@@ -24,7 +24,7 @@ typedef enum {
     SURPRISE, RESCUE,
     /* Memes */
     DAYDREAM, ARK, PROM, WISH,
-    FRIED_EGG, CHIMNEY,
+    FRIED_EGG, CHIMNEY, CHOIR,
     VISITOR_KINDS, NOBODY = -1
 } VisitorKind;
 
